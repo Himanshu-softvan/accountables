@@ -1,1 +1,1 @@
-The project has not yet started.
+The intent is defined and reviewed with the stakeholder; the interview decisions (stage probabilities, close dates, sample data size, activity timelines, delete semantics, runtime prerequisites, database location) are recorded in `docs/intent.md`. The intent is defined and reviewed with the stakeholder; the interview decisions (stage probabilities, close dates, sample data size, activity timelines, delete semantics, runtime prerequisites, database location) are recorded in `docs/intent.md`. The project has not yet started.
