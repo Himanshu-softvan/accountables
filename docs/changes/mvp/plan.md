@@ -1,6 +1,6 @@
 # Accountable MVP Build Plan
 
-This plan implements `docs/intent.md` and `docs/spec.md`. It does not change product scope or replace a conflict in the documents. When documents disagree, the intent wins; for delete behavior, the explicit delete matrix in the spec is the implementation rule unless a later approved decision changes it.
+This plan implemented the MVP described by `docs/spec.md` and the MVP intent in this folder.
 
 ## Files that change
 
@@ -128,7 +128,6 @@ This plan implements `docs/intent.md` and `docs/spec.md`. It does not change pro
 
 ## Risks
 
-- **Spec conflict:** the concern at the top of `docs/spec.md` says organization deletion deletes contacts and deals, while its explicit deletion table says organization deletion retains and unlinks them. Phase 3 follows the later, explicit matrix. This must be reconciled before implementation if stakeholders require cascade deletion.
 - **Probability semantics:** manual probability must survive ordinary edits and card reordering but reset on stage changes. One domain service must own this rule to prevent Pipeline and form behavior from diverging.
 - **Pipeline ordering:** cross-column and same-column drops can create duplicate or skipped positions. Move operations must calculate and persist the complete destination column order or a stable numeric position in one transaction.
 - **Delete data loss:** organization, contact, and deal deletes affect several linked tables. Preview and execution must calculate the same counts and use a database transaction.

@@ -1,76 +1,74 @@
-# Accountable MVP Specification
+# Accountable Product Specification
 
-This document turns `docs/intent.md` into buildable requirements and a design.
-If this document disagrees with the intent, `docs/intent.md` wins.
+Accountable is a local, private sales CRM for one salesperson. It brings organizations, contacts, deals, activities, and follow-ups into one desktop application. The product starts with a complete sales CRM and grows toward a broader business operating system, but the current product scope is the MVP described in this document.
 
-## Concerns
+A small business may currently track customers and sales across spreadsheets, inboxes, and personal memory. Accountable gives that user one place to see companies, people, pipeline, recent activity, expected revenue, and upcoming work. It is designed to be sharp, modern, professional, and pleasant to use.
 
-These points need an explicit decision before implementation.
+## Product scope
 
-1. **Cascade behavior on delete is the main unresolved edge case.** The intent requires linked records to be handled and says deleting an organization/contact/deal may delete linked records. Recommendation: organization deletion deletes its contacts, deals, and all activities/stage changes reached through those deals; contact deletion keeps deals but removes the contact link and deletes activities logged against the contact; deal deletion deletes its activities and stage changes. The confirmation will show exact counts before deletion.
-2. **"At every stage" and "at every status" are minimum sample-data targets.** Recommendation: include 6 organizations, 30 contacts (10 each at Lead, Qualified, and Customer), 72 deals (12 in each stage), and 20 activities. This makes all states visible without overwhelming a local MVP.
-3. **A custom hand-set probability is not known after a page reload unless it is stored.** Recommendation: every deal stores the probability and stage separately. A move to a different stage always sets the stage's usual probability before the move is saved, so the stored probability is authoritative.
-4. **Fonts must work with no internet connection.** Recommendation: install the three brand fonts from Fontsource npm packages and serve them locally. No runtime Google Fonts request is allowed.
-5. **Small white text on brand alert colors may fail contrast.** Recommendation: use darkened Cerulean and Raspberry shades for white-text controls and leave the documented brand values for backgrounds and large accents.
+### Users and environment
 
----
+- One salesperson uses Accountable on their own computer.
+- The app runs locally on Mac, Linux, or Windows.
+- It has a light-mode, laptop-and-desktop interface. It is designed for 1440x900 and supports 1280x800.
+- The runtime is offline and stores data in a SQLite database file inside the project next to the backend.
+- Setup is documented in `docs/STATUS.md`.
+- No sign-in, multiple users, remote access, dark mode, mobile layout, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
 
-## 1. Product requirements
+### Navigation
 
-### 1.1 Users and environment
+The application has five sections:
 
-- One salesperson runs the app on their own laptop or desktop.
-- The MVP has five screens: Dashboard, Organizations, Contacts, Deals, and Pipeline.
-- Light mode only. Target 1440x900 and support down to 1280x800.
-- No sign-in, accounts, shared users, external integrations, mobile layout, dark mode, custom fields, imports, exports, or currencies beyond USD.
-- The app runs locally with no internet connection after setup.
-- `npm run dev` starts the backend and frontend together.
-- `npm run seed` resets SQLite to sample data.
-- Changes persist in SQLite across refreshes and restarts.
+- Dashboard
+- Organizations
+- Contacts
+- Deals
+- Pipeline
 
-### 1.2 Navigation
+Dashboard is the landing route. Horizontal navigation remains visible at desktop widths. Record names link to their detail pages.
 
-- A persistent left navigation lists Dashboard, Organizations, Contacts, Deals, and Pipeline.
-- The Dashboard is the landing route.
-- Record names use navigation links to detail pages.
-- Actions use short, plain-English labels.
+## Records
 
-## 2. Record model
+Every record stores its created and updated timestamps.
 
 ### Organization
 
 | Field | Type | Rules |
 |---|---|---|
 | Name | Text | Required |
-| Website | Text | Optional; display as a link and add `https://` if missing |
+| Website | Text | Optional; display as a link and add `https://` when missing |
 | Industry | Text | Optional |
 | Notes | Long text | Optional |
+
+An organization can have many contacts and many deals.
 
 ### Contact
 
 | Field | Type | Rules |
 |---|---|---|
 | Name | Text | Required |
-| Email | Text | Optional; validate as an email address |
+| Email | Text | Optional; must be an email-shaped value |
 | Phone | Text | Optional |
 | Job title | Text | Optional |
 | Organization | Organization | Optional |
 | Status | Lead, Qualified, Customer | Required; default Lead |
+
+A lead is a Contact whose status is Lead. There is no separate lead record type or lead table.
 
 ### Deal
 
 | Field | Type | Rules |
 |---|---|---|
 | Name | Text | Required |
-| Organization | Organization | Optional only after a deleted organization, otherwise required |
+| Organization | Organization | Required except while an organization is in the process of being deleted or edited with no organization |
 | Main contact | Contact | Optional |
-| Stage | New, Qualified, Proposal, Negotiation, Won, Lost | Required |
-| Value | Whole USD | Required; zero or greater |
-| Probability | Whole percent | 0-100; stage default applies on stage changes |
-| Close date | Date | Optional; expected while open, actual when Won or Lost |
-| Pipeline position | Integer | Internal only |
+| Stage | New, Qualified, Proposal, Negotiation, Won, Lost | Required; default New |
+| Value | Whole US dollars | Required; zero or more |
+| Probability | Whole percent | 0 through 100 |
+| Close date | Date | Optional while open; moving to Won or Lost sets the date to today |
+| Pipeline position | Integer | Internal ordering value; never part of normal editing |
 
-Usual probabilities:
+Usual stage probabilities:
 
 | Stage | Probability |
 |---|---:|
@@ -81,7 +79,7 @@ Usual probabilities:
 | Won | 100% |
 | Lost | 0% |
 
-Every record stores created and updated timestamps.
+A stage change sets probability to the new stage's usual probability. A user-set probability is retained until the next stage change. Reopening a Won or Lost deal retains its close date and can be edited later.
 
 ### Activity
 
@@ -89,296 +87,266 @@ Every record stores created and updated timestamps.
 |---|---|---|
 | Type | Note, Call, Email | Required; default Note |
 | Description | Long text | Required |
-| Related record | Contact or Deal | Set by the page where it is logged |
-| Happened at | Date and time | Required; default current time |
+| Related to | One contact or one deal | Set by the page or record where it is logged |
+| Happened at | Date and time | Required; default to the current time |
 | Follow-up date | Date | Optional |
-| Done | Boolean | Only meaningful with a follow-up date |
+| Done | Boolean | Only applies to an activity with a follow-up date |
 
-## 3. Business rules
+## Business rules
 
 ### Stage changes
 
-- Stage changes can happen from the Pipeline card, the Deal detail page, or the edit form.
-- A stage change sets probability to the usual probability for the new stage.
-- The app creates a timeline entry: `Moved from {old} to {new}`.
-- Moving to Won or Lost sets close date to today.
-- Moving to Won sets the main contact's status to Customer.
-- Creating a deal does not create a stage-change entry.
-- Creating a deal at Won or Lost sets close date to today and updates its main contact to Customer.
-- Moving within the same stage changes only pipeline position.
-- Hand-set probability is retained until the deal changes stage.
-- In the edit form, stage changes offer the new stage's default probability, which the user may override before saving.
+Any stage change made on the Pipeline, a Deal page, or the edit form must:
+
+1. Set the Deal's stage.
+2. Set probability to the usual probability of the new stage unless the edit form explicitly overrides it.
+3. Create a stage-change timeline entry labeled `Moved from {old stage} to {new stage}`.
+4. Set close date to today for Won or Lost.
+5. Set the main contact to Customer when moving to Won.
+
+Creating a Deal does not create a stage-change entry. Moving a card within the same stage changes only pipeline position.
 
 ### Late deals
 
-- A deal is late if it is open, New through Negotiation, and close date is before today.
-- Late deals show "Late" and their number of late days in tables, cards, and detail pages.
+A Deal is late when it is open, New through Negotiation, and its close date is before today. It shows `Late` and the number of late days in the table, on its Pipeline card, and on its detail page.
 
 ### Timelines
 
-- Deal timelines contain activities and stage changes, newest first.
-- Contact timelines contain their activities and each activity/stage change for deals where they are the main contact.
-- Organization detail pages list, but do not merge into, organization activities.
+Timelines are newest first.
+
+- A Deal timeline combines its activities and stage changes.
+- A Contact timeline combines activities logged directly against the contact and activities and stage changes for Deals where the contact is the main contact.
+- Timeline entries for activities and stage changes are labeled with the related Deal when relevant.
+- Organization detail pages show linked Contacts and Deals but do not merge them into a single timeline.
+- Stage-change entries cannot be edited or deleted.
+- Activities can be created, edited, deleted, completed, and reopened.
 
 ### Follow-ups
 
-- A follow-up is open while it has a follow-up date and is not done.
-- Follow-ups before today are overdue.
-- Follow-ups due today are upcoming and display `Today`.
-- Open follow-ups can be marked done or reopened from their timeline or Dashboard.
+An activity is an open follow-up while it has a follow-up date and is not done.
 
-### Deletes
+- Before today: overdue.
+- Today: upcoming, displayed as `Today`.
+- After today: upcoming.
+- Open follow-ups appear on the Dashboard and in timelines.
+- Completing a follow-up removes it from the open follow-up lists until reopened.
 
-Delete actions require confirmation and state the exact number of affected linked records.
+### Deletion
 
-| Delete | Records retained | Records deleted |
+Delete actions ask for confirmation and explain or count the records that will be affected. Deletes are permanent.
+
+| Deleting | Records retained | Records deleted or changed |
 |---|---|---|
-| Organization | No organization remains | Organization, its contacts, deals, deal activities, and deal stage changes |
-| Contact | Deals remain with main contact cleared | Contact and activities logged against it |
-| Deal | Organization and contact remain | Deal, activities logged against it, and stage changes |
-| Activity | All parent records remain | Activity |
+| Organization | None. | The Organization is deleted. Linked Contacts and Deals remain and are unlinked. |
+| Contact | Linked Deals remain. | The Contact is deleted, its activities are deleted, and linked Deals lose their main contact. |
+| Deal | Organization and main contact remain. | The Deal, its activities, and its stage changes are deleted. |
+| Activity | Parent record remains. | Only the Activity is deleted. |
 
-These are permanent actions with no undo in the MVP.
+Organization deletion therefore does not delete contacts or deals.
 
-## 4. Screen requirements
+## Screens
 
-### 4.1 Dashboard
+### Dashboard
 
-Display:
+The Dashboard is the landing page and provides:
 
-- a period picker: Quarter to date, Year to date, Last quarter, and Last year
-- revenue won for the selected period
-- deals won for the selected period
-- win rate for the selected period
-- open pipeline value and deal count
-- expected open revenue
-- a line chart of running revenue won
-- a bar chart of deals won per week or month
-- a visual funnel for open stages
-- recent activity
-- upcoming and overdue follow-ups
+- Quarter to date by default
+- Year to date
+- Last quarter
+- Last year
+- Revenue won
+- Deals won
+- Win rate
+- Open pipeline value and deal count
+- Expected open revenue
+- A revenue-won line chart
+- A deals-won bar chart
+- An open-stage funnel
+- The 10 most recent activities and stage changes
+- Overdue and upcoming follow-ups
 
-Date rules:
+Revenue and win figures use close date and the selected period:
 
-- Quarter to date starts on the first day of the current quarter and ends today.
-- Year to date starts on January 1 and ends today.
-- Last quarter starts on the first day of the previous quarter and ends on its last day.
-- Last year starts on January 1 and ends on December 31 of the previous year.
-- Revenue won includes Won deals with close dates in the selected period.
-- Win rate is won deals divided by Won and Lost deals with close dates in the selected period; show `-` if the denominator is zero.
-- Open pipeline always includes New through Negotiation at the current time.
+- Revenue won is the total value of Won Deals with close dates in the period.
+- Deals won is the count of those Deals.
+- Win rate is Won Deals divided by Won plus Lost Deals with close dates in the period.
+- Open pipeline always covers open Deals, New through Negotiation.
 - Expected revenue is the sum of value times probability, rounded once at the end.
-- Funnel sections show stage name, deal count, value, and expected revenue for New through Negotiation.
-- Recent activity shows the latest 10 activities and stage changes.
-- Follow-ups show overdue items first, then items through the selected follow-up period.
+- The funnel shows value, deal count, and expected revenue for every open stage.
+- Recent activity includes activities and stage changes, newest first.
 
-### 4.2 Organizations, Contacts, and Deals tables
+The chosen visual reference is Concept 2 - Forecast:
 
-Every table provides:
+- [HTML mockup](mockups/concept-2.html)
+- [1440x900 screenshot](mockups/concept-2.png)
 
-- incremental case-insensitive search across displayed text columns
-- clickable sortable headings with an ascending/descending indicator
-- add, edit, and delete actions
-- row counts and filtered counts
-- no pagination; the header remains visible while the body scrolls
-- record navigation by clicking outside the edit/delete controls
+### Organizations
 
-Organizations columns:
+The Organizations table provides:
 
-- Name
-- Industry
-- Website
-- Contact count
-- Open deal count
-- Open deal value
+- Search across displayed text
+- Sortable headings
+- Add, edit, and delete actions
+- Count of Contacts and open Deals
+- Open Deal value
+- Navigation to the Organization detail page
 
-Contacts columns:
+The organization detail page shows organization fields, linked Contacts, and linked Deals.
 
-- Name
-- Status
-- Organization
-- Job title
-- Email
-- Phone
+### Contacts
 
-Contacts include All, Lead, Qualified, and Customer filters with counts.
+The Contacts table provides:
 
-Deals columns:
+- Search across displayed text
+- Sortable headings
+- Status filters for All, Lead, Qualified, and Customer
+- Filter and search counts
+- Add, edit, and delete actions
+- Navigation to the Contact detail page
 
-- Name
-- Organization
-- Main contact
-- Stage
-- Value
-- Probability
-- Expected revenue
-- Close date
+The contact detail page shows organization and contact fields plus the newest-first timeline.
 
-Default sorting:
+### Deals
 
-- Organizations: Name ascending
-- Contacts: Name ascending
-- Deals: Close date ascending, with undated deals last
+The Deals table provides:
 
-### 4.3 Organization, Contact, and Deal detail pages
+- Search across displayed text
+- Sortable headings
+- Add, edit, and delete actions
+- Organization, main contact, stage, value, probability, expected revenue, and close date
+- Late indicators for open past-due Deals
+- Navigation to the Deal detail page
 
-- Show editable record details.
-- Organizations show linked contacts and deals.
-- Contacts show organization, details, and newest-first timeline.
-- Deals show organization, main contact, stage, value, probability, close date, and newest-first timeline.
-- Activities can be added and edited from contact and deal timelines.
-- A follow-up can be marked done or reopened from a timeline.
-- A stage change cannot be edited or deleted.
+Default sorting is close date ascending, with undated Deals last.
 
-### 4.4 Pipeline
+The deal detail page shows all Deal fields and the newest-first timeline.
 
-- One column for each fixed stage: New, Qualified, Proposal, Negotiation, Won, Lost.
-- Cards show name, organization, value, probability, and close date when present.
-- Open cards show `Late` and late days when overdue.
-- Cards can move to another stage or be reordered within a stage.
-- A card dropped anywhere in a column remains at that position after refresh.
-- The header shows count and total value for open deals in that column.
-- Open columns show expected revenue in the header.
-- Board totals count open deals and open value/expected revenue only.
-- A Won or Lost card is shown as a result of that stage and uses the closed-deal close date.
-- The board supports adding a deal directly into a selected column.
+### Pipeline
 
-## 5. Chosen mockup
+The Pipeline contains one column for each stage:
 
-**Chosen: Concept 2 - Forecast.**
+- New
+- Qualified
+- Proposal
+- Negotiation
+- Won
+- Lost
 
-- The horizontal navigation keeps the five main areas visible and gives the Dashboard a clear, calm landing layout.
-- The top KPI hierarchy separates the won-sales summary from open-pipeline information.
-- The line chart, deal-won bar chart, open funnel, follow-ups, and recent activity are easy to scan in distinct panels.
-- The Pipeline remains the focal board below the sales summary and uses the full width effectively.
-- The restrained white panels, rounded surfaces, and dark-midnight lead section match the Accountable brand.
-- The six-stage board remains compact while clearly showing stage totals and late deals.
+Cards show the Deal name, organization, value, probability, close date, and late status when applicable.
 
-The chosen implementation reference is [concept-2.html](mockups/concept-2.html), with the 1440x900 visual reference in [concept-2.png](mockups/concept-2.png).
+- Cards can move between stages and be reordered within a stage.
+- A cross-stage move changes stage and usual probability.
+- A within-stage move changes only position.
+- Dropped cards retain their exact position after refresh.
+- Each open column shows open value and expected revenue.
+- The board shows open Deal count, open value, and expected open revenue.
+- Won and Lost show closing-stage cards and values for this quarter.
+- A deal can be created directly in a selected stage.
 
-## 6. Brand and visual design
+## Table behavior
+
+Every table:
+
+- Filters incrementally and ignores case.
+- Matches text in its displayed columns.
+- Sorts ascending or descending from column headings.
+- Shows filtered and total row counts.
+- Has a record-create action.
+- Offers Edit and Delete controls on every row.
+- Opens the record detail page when the row outside controls is selected.
+- Keeps its header visible while scrolling.
+- Does not paginate.
+
+Organizations default to name ascending. Contacts default to name ascending. Deals default to close date ascending, with undated Deals last.
+
+## Look and brand
+
+The product is in light mode only.
 
 ### Fonts
 
-- Instrument Sans for headings and body.
-- Instrument Serif for accents and pull quotes.
-- JetBrains Mono for numbers and identifiers.
-- Serve Fontsource packages locally; do not fetch Google Fonts at runtime.
+- Instrument Sans: headings and body
+- Instrument Serif: accents and quotations
+- JetBrains Mono: numbers and identifiers
 
-### Color and surfaces
+Fonts are bundled and served locally through Fontsource packages.
+
+### Colors
 
 - Page background: `#F0F4F5`
 - White panels and cards
 - Ink: `#073B4C`
-- Primary: Sea Green `#06D6A0`
-- Secondary: Marigold `#FFC145`
-- Tertiary: Coral `#F78C6B`
-- Information: Cerulean `#118AB2`
-- Highlight: Raspberry `#EF476F`
+- Sea Green: `#06D6A0`
+- Marigold: `#FFC145`
+- Coral: `#F78C6B`
+- Cerulean: `#118AB2`
+- Raspberry: `#EF476F`
 
-Use Sea Green, Marigold, and Coral for series or stages where three items sit together. Add Cerulean fourth and Raspberry fifth. Use darkened brand shades for small text or controls when contrast requires it.
+Sea Green, Marigold, and Coral are used for adjacent series or stages. Cerulean and Raspberry follow when more colors are needed. Small text and controls use contrast-safe brand shades.
 
-Panels have rounded corners and no outline. Avoid full-width edge borders and excessive gradients.
+Panels are rounded with no outline. Do not use edge borders or excessive gradients.
 
-### Tone
+Use plain business English, short labels, and whole-dollar USD formatting.
 
-Use plain, concise business English. Show USD values with a dollar sign and whole-dollar formatting. Do not use marketing slogans or exclamation marks.
-
-### Dashboard composition
-
-- A compact header with period controls.
-- KPI cards with no heavy decoration.
-- Line and bar charts in separate rounded panels.
-- A visually distinct funnel using stage colors in order.
-- Recent activity and follow-ups as dense, readable lists.
-
-## 7. Architecture
+## Architecture
 
 ### Frontend
 
-- React and TypeScript with Vite.
-- A mature data-table library for sorting, search, counts, and responsive table structure.
-- A mature chart library for the line chart and bar chart.
-- A mature drag-and-drop library for pipeline cards and within-column positions.
-- Frontend unit tests use Vitest.
+- React
+- TypeScript
+- Vite
+- Vitest
+- Mature libraries for tables, charts, and drag-and-drop behavior
+- Local Fontsource assets
 
 ### Backend
 
-- Python 3.12, FastAPI, uv, and SQLAlchemy Core.
-- SQLite database file inside the project next to the backend.
-- SQLAlchemy Core is used for database operations; raw SQL is not used.
-- The backend provides JSON endpoints for organizations, contacts, deals, activities, stage changes, dashboard aggregates, and follow-ups.
-- A foreign key cascade or application-level cascade must match the delete rules in section 3.
+- Python 3.12
+- FastAPI
+- uv
+- SQLAlchemy Core
+- SQLite
+- JSON API
+- pytest
 
-### Data initialization
+The database file is local to the backend and is not part of source control.
 
-- A new database is seeded automatically.
-- `npm run seed` recreates sample data deterministically enough that dates remain anchored to today and no old data remains.
-- Tests use an isolated database and never alter the user's database.
+### Commands
 
-### API behavior
+- `npm run dev` starts the frontend and backend together.
+- `npm run seed` resets the local database to sample data.
+- `npm test` runs backend, frontend, and browser tests.
 
-- Invalid payloads return client errors with field-level validation messages.
-- Missing records return `404`.
-- Delete confirmation and delete operations report affected record counts.
-- Every successful mutation returns or invalidates the relevant frontend data so tables, detail pages, Dashboard figures, and Pipeline totals stay in sync.
+The test database is separate from the user database. Tests must not change user data.
 
-## 8. Sample data
+## Sample data
+
+Accountable ships with:
 
 - 6 organizations across several industries
-- 30 contacts: 10 Lead, 10 Qualified, 10 Customer
-- 72 deals: 12 at each stage
+- 30 contacts, with 10 Lead, 10 Qualified, and 10 Customer
+- 72 deals, with 12 in each stage
 - 20 activities
-- open deals include a few late close dates
-- several open deals include hand-set probabilities
-- Won deals include wins across recent and earlier months
-- Lost deals are present across recent and earlier months
-- follow-ups include overdue, today, upcoming, and completed examples
-- every organization has at least one contact or deal
-- won deals have Customer main contacts
+- A few open deals that are late
+- Several deals with hand-set probabilities
+- Won and Lost deals across recent and earlier months
+- Overdue, today, upcoming, and completed follow-ups
 
-## 9. Acceptance criteria
+Every won deal has a Customer main contact.
 
-1. A non-technical user can complete setup once, run `npm run dev`, and open the local Dashboard with sample data.
-2. Search, sorting, add, edit, and delete work in Organizations, Contacts, and Deals and persist across refresh and restart.
-3. Contact status filters work with search and with counts.
-4. Record detail pages show linked records and newest-first timelines.
-5. Pipeline dragging changes stage and pipeline position, updates totals immediately, and persists position.
-6. Hand-set probabilities persist until the stage changes.
-7. Moving a deal to Won or Lost sets close date today and its stage timeline entry appears across the relevant screens.
-8. Activities and follow-ups persist, appear in the correct timeline, and can be completed/reopened.
-9. Dashboard figures match SQLite data and update after won deals or follow-up changes.
-10. `npm run seed` resets the database to sample data.
-11. All screens follow the brand and remain usable from 1280x800 through 1440x900.
-12. A real-browser walkthrough of every section has no console errors.
-13. Unit and end-to-end tests pass through `npm test`.
+## Acceptance criteria
 
-## 10. Verification design
-
-### Backend tests
-
-- Record CRUD and cascade deletion.
-- Validation, stage probability, close date, and Won contact updates.
-- Pipeline position ordering.
-- Timeline ordering.
-- Follow-up overdue/upcoming calculation.
-- Dashboard period and chart calculations.
-
-### Frontend tests
-
-- Search and sorting.
-- Status filters.
-- Forms and validation.
-- Pipeline card ordering and optimistic or confirmed totals.
-- Dashboard period controls and follow-up completion.
-
-### Playwright tests
-
-- Start app and database on an isolated test environment.
-- Exercise Dashboard, Organizations, Contacts, Deals, and Pipeline.
-- Add, search, edit, delete, and reset sample data.
-- Drag cards within and between columns.
-- Log activities and follow-ups.
-- Reload and restart the app, verifying persisted changes.
-- Check desktop layouts and browser console for errors.
-
+1. A user can run `npm run dev`, open the Dashboard, and see complete sample data.
+2. Organizations, Contacts, and Deals support search, sorting, add, edit, delete, and persistence across refresh and restart.
+3. Delete confirmation is shown before permanent deletion and describes or counts affected records.
+4. Contact status filters work together with search.
+5. Organization, Contact, and Deal detail pages show linked records and relevant timelines.
+6. Activities and follow-ups can be created, edited, deleted, completed, and reopened.
+7. Pipeline drag-and-drop changes stage or position and persists exact card order and totals.
+8. Moving a Deal to Won or Lost sets probability and close date correctly and records the stage-change timeline entry.
+9. Reopening a closed Deal keeps its close date.
+10. Dashboard period figures, charts, funnel, recent activity, and follow-ups match database data.
+11. `npm run seed` restores sample data.
+12. Every screen follows the brand at 1440x900 and 1280x800.
+13. A real-browser walkthrough completes all main actions with no console errors.
+14. Backend, frontend, and end-to-end tests pass through `npm test`.
