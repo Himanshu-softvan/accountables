@@ -10,3 +10,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: what's done so far
 
 Update `docs/STATUS.md` when you finish a piece of work
+
+## Verification
+
+- Run `npm test` before completing a change. It runs backend pytest tests, frontend Vitest tests, and Playwright end-to-end tests.
