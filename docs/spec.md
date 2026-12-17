@@ -243,7 +243,20 @@ Default sorting:
 - A Won or Lost card is shown as a result of that stage and uses the closed-deal close date.
 - The board supports adding a deal directly into a selected column.
 
-## 5. Brand and visual design
+## 5. Chosen mockup
+
+**Chosen: Concept 2 - Forecast.**
+
+- The horizontal navigation keeps the five main areas visible and gives the Dashboard a clear, calm landing layout.
+- The top KPI hierarchy separates the won-sales summary from open-pipeline information.
+- The line chart, deal-won bar chart, open funnel, follow-ups, and recent activity are easy to scan in distinct panels.
+- The Pipeline remains the focal board below the sales summary and uses the full width effectively.
+- The restrained white panels, rounded surfaces, and dark-midnight lead section match the Accountable brand.
+- The six-stage board remains compact while clearly showing stage totals and late deals.
+
+The chosen implementation reference is [concept-2.html](mockups/concept-2.html), with the 1440x900 visual reference in [concept-2.png](mockups/concept-2.png).
+
+## 6. Brand and visual design
 
 ### Fonts
 
@@ -279,7 +292,7 @@ Use plain, concise business English. Show USD values with a dollar sign and whol
 - A visually distinct funnel using stage colors in order.
 - Recent activity and follow-ups as dense, readable lists.
 
-## 6. Architecture
+## 7. Architecture
 
 ### Frontend
 
@@ -310,7 +323,7 @@ Use plain, concise business English. Show USD values with a dollar sign and whol
 - Delete confirmation and delete operations report affected record counts.
 - Every successful mutation returns or invalidates the relevant frontend data so tables, detail pages, Dashboard figures, and Pipeline totals stay in sync.
 
-## 7. Sample data
+## 8. Sample data
 
 - 6 organizations across several industries
 - 30 contacts: 10 Lead, 10 Qualified, 10 Customer
@@ -324,7 +337,7 @@ Use plain, concise business English. Show USD values with a dollar sign and whol
 - every organization has at least one contact or deal
 - won deals have Customer main contacts
 
-## 8. Acceptance criteria
+## 9. Acceptance criteria
 
 1. A non-technical user can complete setup once, run `npm run dev`, and open the local Dashboard with sample data.
 2. Search, sorting, add, edit, and delete work in Organizations, Contacts, and Deals and persist across refresh and restart.
@@ -340,7 +353,7 @@ Use plain, concise business English. Show USD values with a dollar sign and whol
 12. A real-browser walkthrough of every section has no console errors.
 13. Unit and end-to-end tests pass through `npm test`.
 
-## 9. Verification design
+## 10. Verification design
 
 ### Backend tests
 

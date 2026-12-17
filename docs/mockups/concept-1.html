@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accountable - Momentum</title>
+  <style>
+    :root { --bg:#f0f4f5; --ink:#073b4c; --white:#fff; --green:#06d6a0; --yellow:#ffc145; --coral:#f78c6b; --cerulean:#118ab2; --raspberry:#ef476f; --muted:#66808a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Instrument Sans","Segoe UI",sans-serif; font-size:13px; }
+    .app { min-height:900px; display:grid; grid-template-columns:210px 1fr; }
+    .nav { background:#073b4c; color:#cdd8db; padding:28px 18px; }
+    .brand { display:flex; align-items:center; gap:10px; margin:0 10px 32px; color:white; font-size:20px; font-weight:800; }
+    .brandmark { width:32px; height:32px; border-radius:9px; background:var(--green); position:relative; }
+    .brandmark:after { content:""; position:absolute; width:12px; height:12px; border:3px solid var(--ink); border-left:0; border-bottom:0; transform:rotate(-45deg); left:7px; top:9px; }
+    .navitem { height:42px; border-radius:10px; display:flex; align-items:center; gap:11px; padding:0 12px; margin:4px 0; }
+    .navitem.active { background:white; color:var(--ink); font-weight:700; }
+    .navdot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+    main { padding:24px 28px 26px; overflow:hidden; }
+    header { height:46px; display:flex; align-items:flex-start; justify-content:space-between; }
+    h1 { margin:0; font-size:28px; letter-spacing:-1px; }
+    .period { background:white; border-radius:10px; padding:10px 13px; font-weight:700; }
+    .topgrid { display:grid; grid-template-columns:1.15fr 1.15fr 1.15fr 1fr 1fr; gap:12px; margin-top:10px; }
+    .kpi { height:92px; background:white; border-radius:16px; padding:16px 18px; }
+    .kpi label { color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .kpi strong { display:block; margin-top:8px; font-family:"JetBrains Mono",monospace; font-size:23px; }
+    .kpi .up { color:#08765d; font-size:11px; margin-left:6px; }
+    .middle { display:grid; grid-template-columns:1fr 1fr 260px; gap:12px; margin-top:12px; }
+    .panel { background:white; border-radius:16px; padding:14px 16px; }
+    .panel h2 { margin:0 0 12px; font-size:15px; }
+    .chart { height:178px; }
+    svg { width:100%; height:100%; }
+    .legend { display:flex; gap:14px; color:var(--muted); font-size:10px; }
+    .legend i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; }
+    .funnel { display:flex; height:178px; flex-direction:column-reverse; justify-content:center; gap:5px; }
+    .stage { height:28px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; padding:0 10px; color:var(--ink); font-weight:700; }
+    .stage:nth-child(1){width:56%;background:var(--yellow);margin-left:22%}
+    .stage:nth-child(2){width:68%;background:var(--coral);margin-left:16%}
+    .stage:nth-child(3){width:82%;background:#63dcb9}
+    .stage:nth-child(4){width:100%;background:var(--cerulean);color:white}
+    .feed { height:178px; overflow:hidden; }
+    .feedrow { display:flex; gap:9px; border-top:1px solid #edf2f3; padding:9px 0; }
+    .feedrow:first-of-type { border-top:0; }
+    .avatar { width:26px; height:26px; border-radius:8px; flex:none; background:#e5f7f1; display:grid; place-items:center; font-weight:800; }
+    .feedcopy { line-height:1.35; }
+    .feedcopy small { color:var(--muted); display:block; }
+    .pipeline { margin-top:12px; }
+    .pipelinehead { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; }
+    .pipelinehead h2 { margin:0; font-size:15px; }
+    .board { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+    .column { background:#e7edef; border-radius:12px; padding:8px; min-height:188px; }
+    .colhead { height:42px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .coltitle { font-weight:800; }
+    .colmeta { font-family:"JetBrains Mono",monospace; font-size:9px; color:var(--muted); display:block; margin-top:3px; }
+    .card { background:white; border-radius:10px; padding:9px; margin-bottom:7px; min-height:64px; }
+    .card strong { display:block; font-size:11px; line-height:1.2; }
+    .card small { color:var(--muted); display:block; margin-top:5px; }
+    .card .money { font-family:"JetBrains Mono",monospace; font-weight:800; color:var(--ink); }
+    .late { color:#ae2a4d; background:#ffe5ec; border-radius:5px; font-size:9px; padding:2px 4px; margin-left:4px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="nav">
+    <div class="brand"><span class="brandmark"></span>Accountable</div>
+    <div class="navitem active"><span class="navdot"></span>Dashboard</div>
+    <div class="navitem"><span class="navdot"></span>Organizations</div>
+    <div class="navitem"><span class="navdot"></span>Contacts</div>
+    <div class="navitem"><span class="navdot"></span>Deals</div>
+    <div class="navitem"><span class="navdot"></span>Pipeline</div>
+  </aside>
+  <main>
+    <header><h1>Good morning, Alex</h1><div class="period">Quarter to date⌄</div></header>
+    <section class="topgrid">
+      <div class="kpi"><label>Revenue won</label><strong>$148,500 <span class="up">+18%</span></strong></div>
+      <div class="kpi"><label>Deals won</label><strong>6</strong></div>
+      <div class="kpi"><label>Win rate</label><strong>55%</strong></div>
+      <div class="kpi"><label>Open pipeline</label><strong>$482K</strong></div>
+      <div class="kpi"><label>Expected revenue</label><strong>$218K</strong></div>
+    </section>
+    <section class="middle">
+      <div class="panel">
+        <h2>Revenue won</h2>
+        <div class="legend"><span><i style="background:#06d6a0"></i>Running total</span></div>
+        <div class="chart">
+          <svg viewBox="0 0 340 150" preserveAspectRatio="none">
+            <g stroke="#edf2f3"><line x1="20" y1="20" x2="320" y2="20"/><line x1="20" y1="55" x2="320" y2="55"/><line x1="20" y1="90" x2="320" y2="90"/><line x1="20" y1="125" x2="320" y2="125"/></g>
+            <path d="M20 125 C55 120,65 112,90 108 S125 92,145 88 S176 76,198 70 S235 52,260 46 S292 31,320 24" fill="none" stroke="#08765d" stroke-width="4"/>
+            <circle cx="320" cy="24" r="5" fill="#06d6a0"/>
+          </svg>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Deals won</h2>
+        <div class="chart">
+          <svg viewBox="0 0 340 150" preserveAspectRatio="none">
+            <g stroke="#edf2f3"><line x1="20" y1="20" x2="320" y2="20"/><line x1="20" y1="55" x2="320" y2="55"/><line x1="20" y1="90" x2="320" y2="90"/><line x1="20" y1="125" x2="320" y2="125"/></g>
+            <rect x="28" y="91" width="38" height="34" rx="6" fill="#ffc145"/><rect x="82" y="72" width="38" height="53" rx="6" fill="#f78c6b"/><rect x="136" y="103" width="38" height="22" rx="6" fill="#118ab2"/><rect x="190" y="60" width="38" height="65" rx="6" fill="#06d6a0"/><rect x="244" y="82" width="38" height="43" rx="6" fill="#ef476f"/><rect x="298" y="48" width="38" height="77" rx="6" fill="#073b4c"/>
+          </svg>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Recent activity</h2>
+        <div class="feed">
+          <div class="feedrow"><div class="avatar">W</div><div class="feedcopy"><b>Northwind renewal</b> moved to Won<small>20 minutes ago</small></div></div>
+          <div class="feedrow"><div class="avatar" style="background:#fff0cc">C</div><div class="feedcopy"><b>Call with Maya</b><small>Follow-up today · 11:30 AM</small></div></div>
+          <div class="feedrow"><div class="avatar" style="background:#fee5ec">N</div><div class="feedcopy"><b>Atlas expansion</b> moved to Lost<small>Yesterday</small></div></div>
+        </div>
+      </div>
+    </section>
+    <section class="pipeline">
+      <div class="pipelinehead"><h2>Pipeline</h2><b>$482K open · $218K expected</b></div>
+      <div class="board">
+        <div class="column"><div class="colhead"><div><span class="coltitle">New</span><span class="colmeta">$92K · $9K</span></div><b>4</b></div><div class="card"><strong>Vertex onboarding</strong><small><span class="money">$28,000</span></small></div><div class="card"><strong>Bright Labs</strong><small><span class="money">$18,000</span></small></div></div>
+        <div class="column"><div class="colhead"><div><span class="coltitle">Qualified</span><span class="colmeta">$118K · $30K</span></div><b>5</b></div><div class="card"><strong>Atlas expansion</strong><small><span class="money">$48,000</span></small></div><div class="card"><strong>Fieldhouse ERP</strong><small><span class="money">$32,000</span></small></div></div>
+        <div class="column"><div class="colhead"><div><span class="coltitle">Proposal</span><span class="colmeta">$146K · $73K</span></div><b>5</b></div><div class="card"><strong>Northwind renewal</strong><small><span class="late">Late 6d</span> <span class="money">$84,000</span></small></div></div>
+        <div class="column"><div class="colhead"><div><span class="coltitle">Negotiation</span><span class="colmeta">$126K · $95K</span></div><b>3</b></div><div class="card"><strong>Harbor rollout</strong><small><span class="money">$72,000</span></small></div><div class="card"><strong>Solace network</strong><small><span class="late">Late 2d</span> <span class="money">$54,000</span></small></div></div>
+        <div class="column"><div class="colhead"><div><span class="coltitle">Won</span><span class="colmeta">This quarter</span></div><b>6</b></div><div class="card"><strong>Northwind renewal</strong><small><span class="money">$84,000</span></small></div></div>
+        <div class="column"><div class="colhead"><div><span class="coltitle">Lost</span><span class="colmeta">This quarter</span></div><b>2</b></div><div class="card"><strong>Atlas expansion</strong><small><span class="money">$48,000</span></small></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
