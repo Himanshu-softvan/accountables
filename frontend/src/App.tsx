@@ -73,8 +73,8 @@ function Dashboard() {
     <div className="dashboard-content">
       <div className="dashboard-left">
         <div className="chart-grid">
-          <section className="panel"><h2>Revenue won</h2><LineChart /></section>
-          <section className="panel"><h2>Deals won</h2><BarChart /></section>
+          <section className="panel"><h2>Revenue won</h2><LineChart points={data.revenue_won_chart || []}/></section>
+          <section className="panel"><h2>Deals won</h2><BarChart points={data.deals_won_chart || []}/></section>
         </div>
         <section className="pipeline-section"><div className="pipeline-title"><h2>Active pipeline</h2><b>{money(data.open_pipeline)} open · {money(data.expected_revenue)} expected</b></div><MiniBoard /></section>
       </div>
@@ -91,14 +91,24 @@ function Kpi({ label, value, detail }: { label: string; value: string; detail: s
   return <div className="metric"><small>{label}</small><strong>{value}</strong><em>{detail}</em></div>;
 }
 
-function LineChart() {
-  return <div className="line-chart"><svg viewBox="0 0 430 174" preserveAspectRatio="none"><g stroke="#edf2f3"><line x1="20" y1="20" x2="410" y2="20"/><line x1="20" y1="58" x2="410" y2="58"/><line x1="20" y1="96" x2="410" y2="96"/><line x1="20" y1="134" x2="410" y2="134"/></g><path d="M20 135 C58 128,70 122,92 116 S136 108,162 99 S202 86,230 78 S270 64,298 57 S350 38,410 28" fill="none" stroke="#08765d" strokeWidth="5"/><circle cx="410" cy="28" r="6" fill="#06d6a0"/></svg></div>;
+function LineChart({ points }: { points: Array<{label:string;value:number}> }) {
+  const values = points.map(p => p.value);
+  const max = Math.max(...values, 1);
+  const coords = values.map((value, index) => {
+    const x = values.length === 1 ? 215 : 20 + (index * 390 / (values.length - 1));
+    const y = 134 - (value / max * 106);
+    return `${x},${y}`;
+  }).join(" ");
+  const coordParts = coords.split(" ");
+  const last = coordParts.length ? coordParts[coordParts.length - 1].split(",") : ["410", "28"];
+  return <div className="line-chart"><svg viewBox="0 0 430 174" preserveAspectRatio="none"><g stroke="#edf2f3"><line x1="20" y1="20" x2="410" y2="20"/><line x1="20" y1="58" x2="410" y2="58"/><line x1="20" y1="96" x2="410" y2="96"/><line x1="20" y1="134" x2="410" y2="134"/></g>{values.length > 0 && <><polyline points={coords} fill="none" stroke="#08765d" strokeWidth="5"/><circle cx={last[0]} cy={last[1]} r="6" fill="#06d6a0"/></>}</svg></div>;
 }
 
-function BarChart() {
-  const bars = [46,72,38,86,58,100];
+function BarChart({ points }: { points: Array<{label:string;value:number}> }) {
+  const bars = points.map(p => p.value);
+  const max = Math.max(...bars, 1);
   const colors = ["#ffc145","#f78c6b","#118ab2","#06d6a0","#ef476f","#073b4c"];
-  return <div className="bar-chart">{bars.map((h,i)=><i key={i} style={{height:`${h}%`,background:colors[i]}} />)}</div>;
+  return <div className="bar-chart">{bars.map((value,i)=><i key={i} title={`${points[i]?.label}: ${value}`} style={{height:`${Math.max(8, value/max*100)}%`,background:colors[i%colors.length]}} />)}</div>;
 }
 
 function MiniBoard() {
@@ -115,7 +125,9 @@ function RecordTable({ kind }: { kind: "organizations" | "contacts" | "deals" })
   const [rows, setRows] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
-  const [sort, setSort] = useState({ key: "name", asc: true });
+  const [sort, setSort] = useState(kind === "deals"
+    ? { key: "close_date", asc: true }
+    : { key: "name", asc: true });
   const [editing, setEditing] = useState<any>(null);
   const [confirm, setConfirm] = useState<any>(null);
   const load = () => kind === "contacts"
@@ -123,6 +135,11 @@ function RecordTable({ kind }: { kind: "organizations" | "contacts" | "deals" })
     : api<any[]>(`/${kind}?search=${encodeURIComponent(search)}`).then(setRows);
   useEffect(() => { load(); }, [search, status, kind]);
   const sorted = useMemo(() => [...rows].sort((a,b) => {
+    if (kind === "deals" && sort.key === "close_date") {
+      if (!a.close_date && b.close_date) return sort.asc ? 1 : 1;
+      if (a.close_date && !b.close_date) return sort.asc ? -1 : -1;
+      if (!a.close_date && !b.close_date) return 0;
+    }
     const av = a[sort.key] ?? ""; const bv = b[sort.key] ?? "";
     const out = typeof av === "number" && typeof bv === "number" ? av-bv : String(av).localeCompare(String(bv));
     return sort.asc ? out : -out;
@@ -176,6 +193,7 @@ function RecordForm({ kind, record, onClose, onSaved }: { kind: string; record: 
 function Detail({ kind, id }: { kind: "organizations"|"contacts"|"deals"; id: number }) {
   const [row, setRow] = useState<any>(null);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<any>(null);
   const load = () => api<any>(`/${kind}/${id}`).then(setRow);
   useEffect(() => { load(); }, [kind,id]);
   if (!row) return <div className="loading">Loading record...</div>;
@@ -189,9 +207,10 @@ function Detail({ kind, id }: { kind: "organizations"|"contacts"|"deals"; id: nu
         {kind === "contacts" && <><Info label="Status" value={row.status}/><Info label="Organization" value={row.organization}/><Info label="Email" value={row.email}/><Info label="Phone" value={row.phone}/><Info label="Job title" value={row.job_title}/></>}
         {kind === "deals" && <><Info label="Organization" value={row.organization}/><Info label="Main contact" value={row.main_contact}/><Info label="Stage" value={row.stage}/><Info label="Value" value={money(row.value)}/><Info label="Probability" value={`${row.probability}%`}/><Info label="Close date" value={row.close_date}/></>}
       </article>
-      {kind !== "organizations" && <article className="panel timeline"><h2>Timeline</h2>{row.timeline?.map((item:any,i:number)=><div className="timeline-row" key={i}><span className={`timeline-dot ${item.kind}`}/><div>{item.kind==="stage_change"?<b>Moved from {item.from_stage} to {item.to_stage}</b>:<><b>{item.type}</b><p>{item.description}</p>{item.follow_up_date&&<small>Follow-up: {item.follow_up_date} · {item.done?"Done":"Open"}</small>}</>}<small>{item.happened_at||item.changed_at}</small></div></div>)}</article>}
+      {kind !== "organizations" && <article className="panel timeline"><h2>Timeline</h2>{row.timeline?.map((item:any,i:number)=><div className="timeline-row" key={i}><span className={`timeline-dot ${item.kind}`}/><div>{item.kind==="stage_change"?<b>Moved from {item.from_stage} to {item.to_stage}</b>:<><b>{item.type}</b><p>{item.description}</p>{item.follow_up_date&&<small>Follow-up: {item.follow_up_date} · {item.done?"Done":"Open"}</small>}</>}<small>{item.happened_at||item.changed_at}</small>{item.kind==="activity"&&<div className="timeline-actions"><button onClick={()=>setEditingActivity(item)}>Edit</button><button onClick={async()=>{if(confirm("Delete this activity?")){await api(`/activities/${item.id}`,{method:"DELETE"});load();}}}>Delete</button></div>}</div></div>)}</article>}
     </div>
     {activityOpen && <ActivityForm kind={kind} id={id} onClose={()=>setActivityOpen(false)} onSaved={()=>{setActivityOpen(false);load();}} />}
+    {editingActivity && <ActivityForm kind={kind} id={id} record={editingActivity} onClose={()=>setEditingActivity(null)} onSaved={()=>{setEditingActivity(null);load();}} />}
   </section>;
 }
 
@@ -199,7 +218,7 @@ function Info({ label, value }: { label: string; value?: string }) {
   return <div className="info"><small>{label}</small><b>{value || "—"}</b></div>;
 }
 
-function ActivityForm({ kind, id, onClose, onSaved }: { kind: string; id: number; onClose: () => void; onSaved: () => void }) {
+function ActivityForm({ kind, id, record, onClose, onSaved }: { kind: string; id: number; record?: any; onClose: () => void; onSaved: () => void }) {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -212,15 +231,15 @@ function ActivityForm({ kind, id, onClose, onSaved }: { kind: string; id: number
       contact_id: kind==="contacts"?id:null,
       deal_id: kind==="deals"?id:null,
     };
-    await api("/activities",{method:"POST",body:JSON.stringify(payload)});
+    await api(record ? `/activities/${record.id}` : "/activities",{method:record?"PUT":"POST",body:JSON.stringify(payload)});
     onSaved();
   };
-  return <Modal title="Log activity" onClose={onClose}><form className="form" onSubmit={submit}>
-    <label>Type<select name="type"><option>Note</option><option>Call</option><option>Email</option></select></label>
-    <label>Description<textarea name="description" required /></label>
-    <label>When<input name="happened_at" type="datetime-local" defaultValue={new Date().toISOString().slice(0,16)} /></label>
-    <label>Follow-up date<input name="follow_up_date" type="date" /></label>
-    <label className="check"><input name="done" type="checkbox"/> Mark done</label>
+  return <Modal title={record?"Edit activity":"Log activity"} onClose={onClose}><form className="form" onSubmit={submit}>
+    <label>Type<select name="type" defaultValue={record?.type||"Note"}><option>Note</option><option>Call</option><option>Email</option></select></label>
+    <label>Description<textarea name="description" required defaultValue={record?.description||""}/></label>
+    <label>When<input name="happened_at" type="datetime-local" defaultValue={record?.happened_at ? record.happened_at.slice(0,16) : new Date().toISOString().slice(0,16)} /></label>
+    <label>Follow-up date<input name="follow_up_date" type="date" defaultValue={record?.follow_up_date||""}/></label>
+    <label className="check"><input name="done" type="checkbox" defaultChecked={record?.done||false}/> Mark done</label>
     <div className="modal-actions"><button type="button" onClick={onClose}>Cancel</button><button className="primary">Save activity</button></div>
   </form></Modal>;
 }
@@ -231,11 +250,10 @@ function Pipeline() {
   const [addStage,setAddStage]=useState<string|null>(null);
   const load=()=>api<any>("/pipeline").then(setData);
   useEffect(() => { load(); },[]);
-  const drop=async(stage:string,e:React.DragEvent)=>{
+  const drop=async(stage:string,e:React.DragEvent,position:number)=>{
     e.preventDefault();
     if(dragging===null||!data)return;
-    const column=data.columns[stage].deals as Deal[];
-    await api(`/deals/${dragging}/move?stage=${encodeURIComponent(stage)}&position=${column.length}`,{method:"POST"});
+    await api(`/deals/${dragging}/move?stage=${encodeURIComponent(stage)}&position=${position}`,{method:"POST"});
     setDragging(null);load();
   };
   if(!data)return <div className="loading">Loading pipeline...</div>;
@@ -243,9 +261,9 @@ function Pipeline() {
     <div className="page-head"><div><h1>Pipeline</h1><p>{data.open_count} open deals</p></div><div className="pipeline-total"><b>{money(data.open_value)} open</b><span>{money(data.open_expected)} expected</span></div></div>
     <div className="board">{STAGES.map(stage=>{
       const col=data.columns[stage];
-      return <div className={`board-column ${stage.toLowerCase()}`} key={stage} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(stage,e)}>
+      return <div className={`board-column ${stage.toLowerCase()}`} key={stage} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(stage,e,col.deals.length)}>
         <div className="board-col-head"><div><strong>{stage}</strong><small>{stage==="Won"||stage==="Lost"? "This quarter" : `${money(col.value)} · ${money(col.expected)} exp.`}</small></div><b>{col.count}</b></div>
-        {col.deals.map((d:Deal)=><article className="deal-card" draggable key={d.id} onDragStart={()=>setDragging(d.id)} onClick={()=>location.hash=`deals/${d.id}`}>
+        {col.deals.map((d:Deal,index:number)=><article className="deal-card" draggable key={d.id} onDragStart={()=>setDragging(d.id)} onDragOver={e=>{e.preventDefault();e.stopPropagation();}} onDrop={e=>{e.preventDefault();e.stopPropagation();drop(stage,e,index);}} onClick={()=>location.hash=`deals/${d.id}`}>
           <strong>{d.name}</strong><small>{d.organization||"No organization"}</small>
           <div><b>{money(d.value)}</b>{d.late_days?<span className="late">Late {d.late_days}d</span>:<span>{d.probability}%</span>}</div>
         </article>)}

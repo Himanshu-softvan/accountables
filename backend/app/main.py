@@ -198,9 +198,14 @@ def list_deals(search: str = ""):
 def apply_stage_change(c, deal_id, old_stage, new_stage):
     if old_stage == new_stage:
         return
+    previous_close = c.execute(select(deals.c.close_date).where(deals.c.id == deal_id)).scalar_one_or_none()
+    if new_stage in ("Won", "Lost"):
+        close_date = date.today()
+    else:
+        close_date = previous_close
     c.execute(update(deals).where(deals.c.id == deal_id).values(
         stage=new_stage, probability=PROBABILITY[new_stage],
-        close_date=date.today() if new_stage in ("Won", "Lost") else None,
+        close_date=close_date,
         updated_at=now(),
     ))
     c.execute(stage_changes.insert().values(
@@ -236,6 +241,8 @@ def update_deal(record_id: int, payload: DealIn):
         data["probability"] = data["probability"] if data["probability"] is not None else PROBABILITY[data["stage"]]
         if data["stage"] in ("Won", "Lost"):
             data["close_date"] = date.today()
+        else:
+            data["close_date"] = old["close_date"]
     elif data["probability"] is None:
         data["probability"] = old["probability"]
     data["updated_at"] = now()
@@ -366,12 +373,8 @@ def delete_preview(kind: str, record_id: int):
             deal_ids = [r[0] for r in c.execute(select(deals.c.id).where(deals.c.organization_id == record_id))]
             counts = {
                 "organizations": 1,
-                "contacts": c.execute(select(func.count()).select_from(contacts).where(contacts.c.organization_id == record_id)).scalar_one(),
-                "deals": c.execute(select(func.count()).select_from(deals).where(deals.c.organization_id == record_id)).scalar_one(),
-                "activities": c.execute(select(func.count()).select_from(activities).where(or_(activities.c.deal_id.in_(deal_ids) if deal_ids else False, activities.c.contact_id.in_(
-                    [r[0] for r in c.execute(select(contacts.c.id).where(contacts.c.organization_id == record_id))]
-                )))).scalar_one(),
-                "stage_changes": c.execute(select(func.count()).select_from(stage_changes).where(stage_changes.c.deal_id.in_(deal_ids))).scalar_one() if deal_ids else 0,
+                "contacts_unlinked": c.execute(select(func.count()).select_from(contacts).where(contacts.c.organization_id == record_id)).scalar_one(),
+                "deals_unlinked": c.execute(select(func.count()).select_from(deals).where(deals.c.organization_id == record_id)).scalar_one(),
             }
         elif kind == "contact":
             counts = {
@@ -451,11 +454,35 @@ def dashboard(period: str = "quarter", follow_up_period: str = "week"):
         funnel.append({"stage": stage, "count": len(rows), "value": sum(d["value"] for d in rows),
                        "expected": round(sum(d["value"] * d["probability"] for d in rows) / 100)})
 
+    is_year_period = period in ("year", "last_year")
+    revenue_chart = []
+    deals_chart = []
+    if is_year_period:
+        cursor = date(start.year, start.month, 1)
+        while cursor <= end:
+            point_end = min(date(cursor.year + (cursor.month == 12), 1 if cursor.month == 12 else cursor.month + 1, 1) - timedelta(days=1), end)
+            point_won = [d for d in won if d["close_date"] and cursor <= d["close_date"] <= point_end]
+            cumulative = [d for d in won if d["close_date"] and d["close_date"] <= point_end]
+            revenue_chart.append({"label": cursor.strftime("%b"), "value": sum(d["value"] for d in cumulative)})
+            deals_chart.append({"label": cursor.strftime("%b"), "value": len(point_won)})
+            cursor = date(cursor.year + (cursor.month == 12), 1 if cursor.month == 12 else cursor.month + 1, 1)
+    else:
+        cursor = start
+        while cursor <= end:
+            point_end = min(cursor + timedelta(days=6), end)
+            point_won = [d for d in won if d["close_date"] and cursor <= d["close_date"] <= point_end]
+            cumulative = [d for d in won if d["close_date"] and d["close_date"] <= point_end]
+            revenue_chart.append({"label": cursor.isoformat(), "value": sum(d["value"] for d in cumulative)})
+            deals_chart.append({"label": cursor.isoformat(), "value": len(point_won)})
+            cursor = cursor + timedelta(days=7)
+
     return {
         "period": {"start": start.isoformat(), "end": end.isoformat()},
         "revenue_won": sum(d["value"] for d in won),
         "deals_won": len(won),
         "win_rate": round(len(won) / (len(won) + lost_count) * 100) if won or lost_count else None,
+        "revenue_won_chart": revenue_chart,
+        "deals_won_chart": deals_chart,
         "open_pipeline": open_value,
         "open_count": len(open_rows),
         "expected_revenue": open_expected,

@@ -63,3 +63,30 @@ def test_pipeline_and_dashboard():
     assert dashboard["open_count"] > 0
     assert dashboard["open_pipeline"] >= 0
     assert len(dashboard["followups"]) >= 1
+    assert len(dashboard["revenue_won_chart"]) > 0
+    assert len(dashboard["deals_won_chart"]) > 0
+
+
+def test_reopening_closed_deal_preserves_close_date():
+    deal = client.post("/api/deals", json={
+        "name": "Reopen Test", "stage": "Won", "value": 1000,
+        "close_date": "2026-12-01",
+    }).json()
+    reopened = client.post(
+        f"/api/deals/{deal['id']}/move",
+        params={"stage": "Proposal", "position": 0},
+    ).json()
+    assert reopened["close_date"] == "2026-12-01"
+
+
+def test_organization_delete_preview_matches_unlink_behavior():
+    org = client.post("/api/organizations", json={"name": "Delete Preview Org"}).json()
+    contact = client.post("/api/contacts", json={"name": "Linked Contact", "organization_id": org["id"]}).json()
+    deal = client.post("/api/deals", json={"name": "Linked Deal", "organization_id": org["id"], "main_contact_id": contact["id"], "stage": "New", "value": 100}).json()
+    preview = client.get(f"/api/delete-preview/organization/{org['id']}").json()
+    assert preview["organizations"] == 1
+    assert preview["contacts_unlinked"] == 1
+    assert preview["deals_unlinked"] == 1
+    client.delete(f"/api/organizations/{org['id']}")
+    assert client.get(f"/api/deals/{deal['id']}").status_code == 200
+    assert client.get(f"/api/contacts/{contact['id']}").status_code == 200
