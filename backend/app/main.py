@@ -303,7 +303,7 @@ def pipeline():
             open_rows = [d for d in rows if stage in STAGES[:4]]
             columns[stage] = {
                 "deals": rows,
-                "count": len(open_rows),
+                "count": len(open_rows) if stage in STAGES[:4] else len(rows),
                 "value": sum(d["value"] for d in open_rows),
                 "expected": sum(d["expected_revenue"] for d in open_rows),
             }

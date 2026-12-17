@@ -15,6 +15,7 @@ button,a { cursor:pointer; }
 .nav a { color:var(--ink); text-decoration:none; padding:9px 12px; border-radius:9px; }
 .nav a.active { background:white; font-weight:800; }
 .avatar { width:34px;height:34px;border-radius:50%;background:var(--coral);display:grid;place-items:center;font-weight:800;margin-left:8px; }
+.period-picker { border:0;border-radius:9px;background:white;color:var(--ink);padding:9px 12px;font-weight:700; }
 .loading { padding:80px; text-align:center; color:var(--muted); }
 .hero { height:116px; display:grid; grid-template-columns:1.35fr repeat(4,1fr); gap:12px; margin:8px 0 12px; }
 .main-metric { background:var(--ink); color:white; border-radius:18px; padding:18px 22px; }

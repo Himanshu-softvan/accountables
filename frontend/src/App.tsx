@@ -30,6 +30,12 @@ function Shell({ route, children }: { route: string; children: React.ReactNode }
     <nav className="topbar">
       <a className="brand" href="#dashboard"><span>A</span>Accountable</a>
       <div className="nav">{items.map(([key, label]) => <a key={key} className={route.startsWith(key) ? "active" : ""} href={`#${key}`}>{label}</a>)}</div>
+      {route === "dashboard" && <select className="period-picker" aria-label="Dashboard period" defaultValue="quarter" onChange={e => dispatchEvent(new CustomEvent("accountable-period", { detail: e.target.value }))}>
+        <option value="quarter">Quarter to date</option>
+        <option value="year">Year to date</option>
+        <option value="last_quarter">Last quarter</option>
+        <option value="last_year">Last year</option>
+      </select>}
       <div className="avatar">AM</div>
     </nav>
     <main>{children}</main>
@@ -49,6 +55,11 @@ function Dashboard() {
   const [period, setPeriod] = useState("quarter");
   const [data, setData] = useState<any>(null);
   const load = () => api<any>(`/dashboard?period=${period}`).then(setData);
+  useEffect(() => {
+    const handler = (event: Event) => setPeriod((event as CustomEvent<string>).detail);
+    addEventListener("accountable-period", handler);
+    return () => removeEventListener("accountable-period", handler);
+  }, []);
   useEffect(() => { load(); }, [period]);
   if (!data) return <div className="loading">Loading dashboard...</div>;
   return <>
@@ -96,7 +107,7 @@ function MiniBoard() {
   if (!rows) return null;
   return <div className="mini-board">{STAGES.map(stage => {
     const col = rows.columns[stage];
-    return <div className="mini-column" key={stage}><div className="mini-col-head"><div><strong>{stage}</strong><small>{money(col.value)} · {money(col.expected)} exp.</small></div><b>{col.count}</b></div>{col.deals.slice(0,2).map((d: Deal) => <div className="mini-card" key={d.id}><strong>{d.name}</strong><span>{d.organization || "No organization"}</span><div><b>{money(d.value)}</b><small>{d.probability}%</small></div></div>)}</div>;
+    return <div className="mini-column" key={stage}><div className="mini-col-head"><div><strong>{stage}</strong><small>{stage === "Won" || stage === "Lost" ? "This quarter" : `${money(col.value)} · ${money(col.expected)} exp.`}</small></div><b>{col.count}</b></div>{col.deals.slice(0,2).map((d: Deal) => <div className="mini-card" key={d.id}><strong>{d.name}</strong><span>{d.organization || "No organization"}</span><div><b>{money(d.value)}</b><small>{d.probability}%</small></div></div>)}</div>;
   })}</div>;
 }
 
