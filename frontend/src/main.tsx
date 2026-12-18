@@ -7,6 +7,9 @@ import "@fontsource/instrument-serif/400.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 import App from "./App";
+import { applyTheme, getInitialTheme } from "./theme";
+
+applyTheme(getInitialTheme());
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -424,4 +424,19 @@ describe("Accountable", () => {
     fireEvent.click(addButtons[0]);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   });
+
+  it("renders and toggles the header theme control", async () => {
+    localStorage.clear();
+    setRoute("dashboard");
+    render(<App />);
+    const toggle = await screen.findByRole("button", {
+      name: "Switch to dark mode",
+    });
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("accountable-theme")).toBe("dark");
+    expect(
+      screen.getByRole("button", { name: "Switch to light mode" }),
+    ).toBeInTheDocument();
+  });
 });

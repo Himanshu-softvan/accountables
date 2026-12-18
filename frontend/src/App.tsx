@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { api } from "./api";
+import { applyTheme, getInitialTheme, type Theme } from "./theme";
 
 type Org = {
   id: number;
@@ -173,6 +174,12 @@ function Shell({
   route: string;
   children: React.ReactNode;
 }) {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const toggleTheme = () => {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    applyTheme(nextTheme);
+    setTheme(nextTheme);
+  };
   const items = [
     ["dashboard", "Dashboard"],
     ["organizations", "Organizations"],
@@ -216,6 +223,15 @@ function Shell({
             <option value="last_year">Last year</option>
           </select>
         )}
+        <button
+          className="theme-toggle"
+          type="button"
+          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+          aria-pressed={theme === "dark"}
+          onClick={toggleTheme}
+        >
+          {theme === "light" ? "Moon" : "Sun"}
+        </button>
         <div className="avatar">AM</div>
       </nav>
       <main>{children}</main>
@@ -329,10 +345,10 @@ function Dashboard() {
                       style={{
                         width: `${70 - i * 8}%`,
                         background: [
-                          "#118ab2",
-                          "#63dcb9",
-                          "#f78c6b",
-                          "#ffc145",
+                          "var(--cerulean)",
+                          "var(--sea)",
+                          "var(--coral)",
+                          "var(--yellow)",
                         ][i],
                       }}
                     />
@@ -426,7 +442,7 @@ function LineChart({
   return (
     <div className="line-chart">
       <svg viewBox="0 0 430 174" preserveAspectRatio="none">
-        <g stroke="#edf2f3">
+        <g stroke="var(--divider)">
           <line x1="20" y1="20" x2="410" y2="20" />
           <line x1="20" y1="58" x2="410" y2="58" />
           <line x1="20" y1="96" x2="410" y2="96" />
@@ -437,10 +453,10 @@ function LineChart({
             <polyline
               points={coords}
               fill="none"
-              stroke="#08765d"
+              stroke="var(--success)"
               strokeWidth="5"
             />
-            <circle cx={last[0]} cy={last[1]} r="6" fill="#06d6a0" />
+            <circle cx={last[0]} cy={last[1]} r="6" fill="var(--sea)" />
           </>
         )}
       </svg>
@@ -456,12 +472,12 @@ function BarChart({
   const bars = points.map((p) => p.value);
   const max = Math.max(...bars, 1);
   const colors = [
-    "#ffc145",
-    "#f78c6b",
-    "#118ab2",
-    "#06d6a0",
-    "#ef476f",
-    "#073b4c",
+    "var(--yellow)",
+    "var(--coral)",
+    "var(--cerulean)",
+    "var(--sea)",
+    "var(--raspberry)",
+    "var(--ink)",
   ];
   return (
     <div className="bar-chart">

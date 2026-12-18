@@ -17,3 +17,7 @@ The repository check harness now provides `npm run check`, `npm run check:quick`
 Lefthook is installed and runs a pre-commit staged-format, lint, type, and gitleaks check. This Copilot SDK session does not expose a turn-finish Stop hook or a project edit hook API, so automatic `check:quick` after turns and `.env` edit blocking cannot be enforced by an agent hook here.
 
 GitHub Actions runs a `check` job on every push. It scans the repository with gitleaks before setup, installs Node and uv, runs `npm run check` with Chrome, and uploads the Playwright report on failure.
+
+Dark mode is implemented with a header toggle, persisted light/dark preference, centralized theme tokens, and theme-aware Dashboard and Pipeline surfaces. The 1440x900 light and dark screenshots for Dashboard and Pipeline are in `docs/changes/dark-mode/`.
+
+The responsive layout now reflows the header and Dashboard at laptop, tablet, and narrow widths, while tables and the Pipeline use contained horizontal scrolling.
