@@ -20,3 +20,4 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Run `npm test` before completing a change. It runs backend pytest tests, frontend Vitest tests, and Playwright end-to-end tests.
 - Run `npm run check` before completing a change. It runs formatting, ESLint, Ruff, complexity, type checking, gitleaks, unit coverage, and Playwright.
 - Lefthook runs staged formatting and the lint/type/gitleaks checks before a commit. It skips tests to stay quick.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
