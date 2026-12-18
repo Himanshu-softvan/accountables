@@ -13,3 +13,5 @@ The Concept 2 mockup visual check was completed at 1440x900. The Dashboard and P
 The six selected review findings were addressed: reopened deals preserve close dates, organization delete previews match unlink behavior, Dashboard charts use API data, Deals use the required default sort, Pipeline drops support exact card positions, and activity timelines support editing and deletion.
 
 The repository check harness now provides `npm run check`, `npm run check:quick`, and `npm run format` for formatting, linting, complexity, types, secrets, and test coverage.
+
+Lefthook is installed and runs a pre-commit staged-format, lint, type, and gitleaks check. This Copilot SDK session does not expose a turn-finish Stop hook or a project edit hook API, so automatic `check:quick` after turns and `.env` edit blocking cannot be enforced by an agent hook here.

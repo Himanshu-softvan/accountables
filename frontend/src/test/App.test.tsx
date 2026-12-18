@@ -8,251 +8,199 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 
-const mockApi = vi.hoisted(() =>
-  vi.fn(async (path: string, options?: RequestInit) => {
-    if (path.startsWith("/dashboard")) {
-      return {
-        revenue_won: 148500,
-        deals_won: 6,
-        win_rate: 55,
-        open_pipeline: 482000,
-        open_count: 17,
-        expected_revenue: 218000,
-        revenue_won_chart: [
-          { label: "2026-10-01", value: 30000 },
-          { label: "2026-10-08", value: 148500 },
-        ],
-        deals_won_chart: [
-          { label: "2026-10-01", value: 2 },
-          { label: "2026-10-08", value: 4 },
-        ],
-        funnel: [
-          { stage: "New", count: 4, value: 92000, expected: 9200 },
-          { stage: "Qualified", count: 5, value: 118000, expected: 29500 },
-        ],
-        followups: [
-          {
-            id: 1,
-            type: "Call",
-            description: "Call Maya",
-            happened_at: "2026-12-17T10:00:00",
-            follow_up_date: "2026-12-17",
-            done: false,
-          },
-        ],
-        recent_activity: [
-          {
-            id: 1,
-            kind: "activity",
-            type: "Call",
-            description: "Call Maya",
-            happened_at: "2026-12-17T10:00:00",
-          },
-          {
-            id: 2,
-            kind: "stage_change",
-            from_stage: "Proposal",
-            to_stage: "Negotiation",
-            changed_at: "2026-12-17T09:00:00",
-          },
-        ],
-      };
-    }
-    if (path === "/pipeline") {
-      return {
-        open_count: 2,
-        open_value: 50000,
-        open_expected: 15000,
-        columns: {
-          New: {
-            deals: [
-              {
-                id: 1,
-                name: "New Deal",
-                organization: "Northwind",
-                value: 20000,
-                probability: 10,
-              },
-            ],
-            count: 1,
-            value: 20000,
-            expected: 2000,
-          },
-          Qualified: { deals: [], count: 0, value: 0, expected: 0 },
-          Proposal: { deals: [], count: 0, value: 0, expected: 0 },
-          Negotiation: {
-            deals: [
-              {
-                id: 2,
-                name: "Harbor Deal",
-                organization: "Harbor",
-                value: 30000,
-                probability: 75,
-              },
-            ],
-            count: 1,
-            value: 30000,
-            expected: 22500,
-          },
-          Won: { deals: [], count: 0, value: 0, expected: 0 },
-          Lost: { deals: [], count: 0, value: 0, expected: 0 },
-        },
-      };
-    }
-    if (path.startsWith("/organizations/")) {
-      return {
-        id: 1,
-        name: "Northwind",
-        website: "https://northwind.example",
-        industry: "Software",
-        notes: "Customer account",
-        contacts: [{ id: 1, name: "Maya Chen" }],
-        deals: [{ id: 1, name: "Renewal", stage: "Proposal" }],
-      };
-    }
-    if (path.startsWith("/contacts/")) {
-      return {
+const mockApi = vi.hoisted(() => {
+  const organizations = [
+    {
+      id: 1,
+      name: "Northwind",
+      industry: "Software",
+      website: "https://northwind.example",
+      contact_count: 5,
+      open_deal_count: 3,
+      open_value: 120000,
+    },
+  ];
+  const contacts = {
+    rows: [
+      {
         id: 1,
         name: "Maya Chen",
         status: "Customer",
         organization: "Northwind",
+        job_title: "Director",
         email: "maya@example.com",
         phone: "555-0100",
-        job_title: "Director",
-        timeline: [
+      },
+    ],
+    counts: { Lead: 10, Qualified: 10, Customer: 10 },
+  };
+  const deals = [
+    {
+      id: 1,
+      name: "Northwind Renewal",
+      organization: "Northwind",
+      main_contact: "Maya Chen",
+      stage: "Proposal",
+      value: 84000,
+      probability: 50,
+      close_date: "2026-12-20",
+    },
+  ];
+  const dashboard = {
+    revenue_won: 148500,
+    deals_won: 6,
+    win_rate: 55,
+    open_pipeline: 482000,
+    open_count: 17,
+    expected_revenue: 218000,
+    revenue_won_chart: [
+      { label: "2026-10-01", value: 30000 },
+      { label: "2026-10-08", value: 148500 },
+    ],
+    deals_won_chart: [
+      { label: "2026-10-01", value: 2 },
+      { label: "2026-10-08", value: 4 },
+    ],
+    funnel: [
+      { stage: "New", count: 4, value: 92000, expected: 9200 },
+      { stage: "Qualified", count: 5, value: 118000, expected: 29500 },
+    ],
+    followups: [
+      {
+        id: 1,
+        type: "Call",
+        description: "Call Maya",
+        happened_at: "2026-12-17T10:00:00",
+        follow_up_date: "2026-12-17",
+        done: false,
+      },
+    ],
+    recent_activity: [
+      {
+        id: 1,
+        kind: "activity",
+        type: "Call",
+        description: "Call Maya",
+        happened_at: "2026-12-17T10:00:00",
+      },
+      {
+        id: 2,
+        kind: "stage_change",
+        from_stage: "Proposal",
+        to_stage: "Negotiation",
+        changed_at: "2026-12-17T09:00:00",
+      },
+    ],
+  };
+  const pipeline = {
+    open_count: 2,
+    open_value: 50000,
+    open_expected: 15000,
+    columns: {
+      New: {
+        deals: [
           {
             id: 1,
-            kind: "activity",
-            type: "Call",
-            description: "Follow-up call",
-            happened_at: "2026-12-17T10:00:00",
-            done: false,
+            name: "New Deal",
+            organization: "Northwind",
+            value: 20000,
+            probability: 10,
           },
+        ],
+        count: 1,
+        value: 20000,
+        expected: 2000,
+      },
+      Qualified: { deals: [], count: 0, value: 0, expected: 0 },
+      Proposal: { deals: [], count: 0, value: 0, expected: 0 },
+      Negotiation: {
+        deals: [
           {
             id: 2,
-            kind: "stage_change",
-            from_stage: "Proposal",
-            to_stage: "Negotiation",
-            changed_at: "2026-12-17T09:00:00",
+            name: "Harbor Deal",
+            organization: "Harbor",
+            value: 30000,
+            probability: 75,
           },
         ],
-      };
-    }
-    if (path.startsWith("/deals/")) {
-      return {
-        id: 1,
-        name: "Northwind Renewal",
-        organization: "Northwind",
-        main_contact: "Maya Chen",
-        stage: "Proposal",
-        value: 84000,
-        probability: 50,
-        close_date: "2026-12-20",
-        timeline: [
-          {
-            id: 1,
-            kind: "activity",
-            type: "Email",
-            description: "Sent proposal",
-            happened_at: "2026-12-17T10:00:00",
-            follow_up_date: "2026-12-20",
-            done: false,
-          },
-        ],
-      };
-    }
-    if (path.startsWith("/contacts?")) {
-      return {
-        rows: [
-          {
-            id: 1,
-            name: "Maya Chen",
-            status: "Customer",
-            organization: "Northwind",
-            job_title: "Director",
-            email: "maya@example.com",
-            phone: "555-0100",
-          },
-        ],
-        counts: { Lead: 10, Qualified: 10, Customer: 10 },
-      };
-    }
-    if (path === "/organizations")
-      return [
+        count: 1,
+        value: 30000,
+        expected: 22500,
+      },
+      Won: { deals: [], count: 0, value: 0, expected: 0 },
+      Lost: { deals: [], count: 0, value: 0, expected: 0 },
+    },
+  };
+  const detailRoutes: Record<string, unknown> = {
+    "/organizations/1": {
+      id: 1,
+      name: "Northwind",
+      website: "https://northwind.example",
+      industry: "Software",
+      notes: "Customer account",
+      contacts: [{ id: 1, name: "Maya Chen" }],
+      deals: [{ id: 1, name: "Renewal", stage: "Proposal" }],
+    },
+    "/contacts/1": {
+      id: 1,
+      name: "Maya Chen",
+      status: "Customer",
+      organization: "Northwind",
+      email: "maya@example.com",
+      phone: "555-0100",
+      job_title: "Director",
+      timeline: [
         {
           id: 1,
-          name: "Northwind",
-          industry: "Software",
-          website: "https://northwind.example",
-          contact_count: 5,
-          open_deal_count: 3,
-          open_value: 120000,
+          kind: "activity",
+          type: "Call",
+          description: "Follow-up call",
+          happened_at: "2026-12-17T10:00:00",
+          done: false,
         },
-      ];
-    if (path.startsWith("/organizations?"))
-      return [
+        {
+          id: 2,
+          kind: "stage_change",
+          from_stage: "Proposal",
+          to_stage: "Negotiation",
+          changed_at: "2026-12-17T09:00:00",
+        },
+      ],
+    },
+    "/deals/1": {
+      id: 1,
+      name: "Northwind Renewal",
+      organization: "Northwind",
+      main_contact: "Maya Chen",
+      stage: "Proposal",
+      value: 84000,
+      probability: 50,
+      close_date: "2026-12-20",
+      timeline: [
         {
           id: 1,
-          name: "Northwind",
-          industry: "Software",
-          website: "https://northwind.example",
-          contact_count: 5,
-          open_deal_count: 3,
-          open_value: 120000,
+          kind: "activity",
+          type: "Email",
+          description: "Sent proposal",
+          happened_at: "2026-12-17T10:00:00",
+          follow_up_date: "2026-12-20",
+          done: false,
         },
-      ];
-    if (path === "/deals")
-      return [
-        {
-          id: 1,
-          name: "Northwind Renewal",
-          organization: "Northwind",
-          main_contact: "Maya Chen",
-          stage: "Proposal",
-          value: 84000,
-          probability: 50,
-          close_date: "2026-12-20",
-        },
-      ];
-    if (path.startsWith("/deals?"))
-      return [
-        {
-          id: 1,
-          name: "Northwind Renewal",
-          organization: "Northwind",
-          main_contact: "Maya Chen",
-          stage: "Proposal",
-          value: 84000,
-          probability: 50,
-          close_date: "2026-12-20",
-        },
-      ];
-    if (path === "/contacts")
-      return {
-        rows: [
-          {
-            id: 1,
-            name: "Maya Chen",
-            status: "Customer",
-            organization: "Northwind",
-            job_title: "Director",
-            email: "maya@example.com",
-            phone: "555-0100",
-          },
-        ],
-        counts: { Lead: 10, Qualified: 10, Customer: 10 },
-      };
-    if (
-      options?.method === "POST" ||
-      options?.method === "PUT" ||
-      options?.method === "DELETE" ||
-      options?.method === "PATCH"
-    ) {
-      return { deleted: 1 };
-    }
+      ],
+    },
+  };
+  return vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.startsWith("/dashboard")) return dashboard;
+    if (path === "/pipeline") return pipeline;
+    if (path === "/organizations" || path.startsWith("/organizations?"))
+      return organizations;
+    if (path === "/contacts" || path.startsWith("/contacts?")) return contacts;
+    if (path === "/deals" || path.startsWith("/deals?")) return deals;
+    if (detailRoutes[path]) return detailRoutes[path];
+    if (options?.method) return { deleted: 1 };
     return [];
-  }),
-);
+  });
+});
 
 vi.mock("../api", () => ({ api: mockApi }));
 
@@ -386,7 +334,9 @@ describe("Accountable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockApi).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      screen.getByRole("dialog").querySelector(".danger-button") as HTMLElement,
+    );
   });
 
   it("adds and edits a contact", async () => {
@@ -454,5 +404,24 @@ describe("Accountable", () => {
     render(<App />);
     await screen.findByRole("heading", { name: "Northwind Renewal" });
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  });
+
+  it("cancels forms and toggles table sort callbacks", async () => {
+    setRoute("organizations");
+    render(<App />);
+    await screen.findByRole("heading", { name: "Organizations" });
+    fireEvent.click(screen.getByRole("columnheader", { name: /Name/ }));
+    fireEvent.click(screen.getByRole("columnheader", { name: /Industry/ }));
+    fireEvent.click(screen.getByRole("button", { name: "New organization" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    setRoute("pipeline");
+    const addButtons = await screen.findAllByRole("button", {
+      name: "+ Add deal",
+    });
+    fireEvent.click(addButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   });
 });

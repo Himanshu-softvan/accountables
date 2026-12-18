@@ -1,0 +1,5 @@
+pre-commit:
+  piped: true
+  commands:
+    staged-format:
+      run: npm run hook:precommit
