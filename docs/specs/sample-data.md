@@ -1,6 +1,6 @@
 ## Sample data
 
-Accountable ships with:
+Accountable ships with the following sample data, which seeds the initial Supabase database:
 
 - 6 organizations across several industries
 - 30 contacts, with 10 Lead, 10 Qualified, and 10 Customer

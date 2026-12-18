@@ -1,6 +1,6 @@
 ## Look and brand
 
-The product supports light and dark modes. Light mode is the default and remains visually unchanged apart from the theme toggle.
+The product supports Light, Dark, and System theme choices in the menu under the signed-in user's initials. Light is the default. System follows the device's preference. The choice is remembered, including System, so it follows the device setting after reload.
 
 ### Fonts
 
@@ -29,6 +29,6 @@ Sea Green, Marigold, and Coral are used for adjacent series or stages. Cerulean 
 
 Panels are rounded with no outline. Do not use edge borders or excessive gradients.
 
-Dark mode must use contrast-safe text and control colors across the navigation, tables, forms, dialogs, messages, charts, cards, and all other surfaces. The theme switch may not introduce any mode-specific text contrast below the existing light-mode standard.
+Dark mode must use contrast-safe text and control colors across the navigation, tables, forms, dialogs, messages, charts, cards, menus, sign-in screen, and all other surfaces. Theme choices may not introduce any mode-specific text contrast below the existing light-mode standard.
 
 Use plain business English, short labels, and whole-dollar USD formatting.

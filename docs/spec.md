@@ -1,12 +1,13 @@
 # Accountable Product Specification
 
-Accountable is a local, private sales CRM for one salesperson. It brings organizations, contacts, deals, activities, and follow-ups into one desktop application. The product starts with a complete sales CRM and grows toward a broader business operating system, but the current product scope is the MVP described in this document.
+Accountable is a shared, web-based sales CRM for a small team. It brings organizations, contacts, deals, activities, and follow-ups into one place, with sign-in, record search, and attribution for who created and last changed each record. The product starts with a complete sales CRM and grows toward a broader business operating system, but the current product scope is the MVP described in this document.
 
-A small business may currently track customers and sales across spreadsheets, inboxes, and personal memory. Accountable gives that user one place to see companies, people, pipeline, recent activity, expected revenue, and upcoming work. It is designed to be sharp, modern, professional, and pleasant to use.
+A small business may currently track customers and sales across spreadsheets, inboxes, and personal memory. Accountable gives the team one place to see companies, people, pipeline, recent activity, expected revenue, and upcoming work. It is designed to be sharp, modern, professional, and pleasant to use.
 
 ## Specification index
 
 - [Product scope and navigation](specs/product-scope.md)
+- [Authentication and access](specs/authentication.md)
 - [Records](specs/records.md)
 - [Business rules](specs/business-rules.md)
 - [Screens](specs/screens.md)

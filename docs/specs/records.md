@@ -1,6 +1,6 @@
 ## Records
 
-Every record stores its created and updated timestamps.
+Every record stores its created and updated timestamps, the email of the user who created it, and the email of the user who last changed it. This attribution applies to Organizations, Contacts, Deals, and Activities. The user who creates a record is taken from the authenticated session.
 
 ### Organization
 

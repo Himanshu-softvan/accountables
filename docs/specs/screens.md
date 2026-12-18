@@ -18,6 +18,7 @@ The Dashboard is the landing page and provides:
 - An open-stage funnel
 - The 10 most recent activities and stage changes
 - Overdue and upcoming follow-ups
+- Attribution showing who added each record and activity
 
 Revenue and win figures use close date and the selected period:
 
@@ -75,6 +76,8 @@ Default sorting is close date ascending, with undated Deals last.
 
 The deal detail page shows all Deal fields and the newest-first timeline.
 
+Record and activity surfaces show who added the item.
+
 ### Pipeline
 
 The Pipeline contains one column for each stage:
@@ -96,3 +99,9 @@ Cards show the Deal name, organization, value, probability, close date, and late
 - The board shows open Deal count, open value, and expected open revenue.
 - Won and Lost show closing-stage cards and values for this quarter.
 - A deal can be created directly in a selected stage.
+
+### Sign-in and shared navigation
+
+- Signed-out users see the sign-in screen on every page.
+- The top-bar search finds Organizations, Contacts, and Deals by partial name, without case sensitivity. Its dropdown groups matches by record type and links to each detail page.
+- The signed-in user's initials open a menu with Light, Dark, and System theme choices and a sign-out action.
