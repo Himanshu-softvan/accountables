@@ -98,3 +98,48 @@ test("dashboard remains contained at laptop width", async ({ page }) => {
   );
   expect(dashboardOverflow).toBe(false);
 });
+
+test("hero text keeps contrast in both themes", async ({ page }) => {
+  await page.goto("/#dashboard");
+  await expect(page.locator(".main-metric")).toBeVisible();
+
+  const contrast = async () =>
+    page.evaluate(() => {
+      const label = document.querySelector(".main-metric small");
+      const card = document.querySelector(".main-metric");
+      if (!(label instanceof HTMLElement) || !(card instanceof HTMLElement)) {
+        throw new Error("Hero text or card was not rendered");
+      }
+
+      const parse = (color: string) =>
+        color
+          .match(/\d+(?:\.\d+)?/g)
+          ?.slice(0, 3)
+          .map((value) => Number(value)) ?? [];
+      const luminance = (rgb: number[]) =>
+        rgb
+          .map((value) => {
+            const channel = value / 255;
+            return channel <= 0.03928
+              ? channel / 12.92
+              : ((channel + 0.055) / 1.055) ** 2.4;
+          })
+          .reduce(
+            (sum, channel, index) =>
+              sum + channel * [0.2126, 0.7152, 0.0722][index],
+            0,
+          );
+      const labelColor = parse(getComputedStyle(label).color);
+      const cardColor = parse(getComputedStyle(card).backgroundColor);
+      const light = luminance(labelColor);
+      const dark = luminance(cardColor);
+      const ratio =
+        (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
+      return ratio;
+    });
+
+  await expect.poll(() => contrast()).toBeGreaterThanOrEqual(4.5);
+
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect.poll(() => contrast()).toBeGreaterThanOrEqual(4.5);
+});
