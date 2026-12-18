@@ -1,0 +1,5 @@
+[allowlist]
+description = "Git-ignored local environment files"
+paths = [
+  '''(^|/)\\.env(?:\\..*)?$''',
+]

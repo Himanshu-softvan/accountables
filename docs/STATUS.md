@@ -11,3 +11,5 @@ The MVP implementation is complete: the React/Vite frontend, FastAPI/SQLite back
 The Concept 2 mockup visual check was completed at 1440x900. The Dashboard and Pipeline screenshots are in `docs/mockups/accountable-dashboard-current.png` and `docs/mockups/accountable-pipeline-current.png`. The Dashboard period control and closed-stage Pipeline counts were corrected during the check.
 
 The six selected review findings were addressed: reopened deals preserve close dates, organization delete previews match unlink behavior, Dashboard charts use API data, Deals use the required default sort, Pipeline drops support exact card positions, and activity timelines support editing and deletion.
+
+The repository check harness now provides `npm run check`, `npm run check:quick`, and `npm run format` for formatting, linting, complexity, types, secrets, and test coverage.

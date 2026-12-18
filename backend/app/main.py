@@ -1,11 +1,12 @@
 from datetime import date, datetime, timedelta
-from typing import Optional, Literal
+from typing import Literal, Optional
+
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import select, delete, update, func, or_
+from sqlalchemy import delete, func, select, update
 
-from .db import create_database, organizations, contacts, deals, activities, stage_changes
+from .db import activities, contacts, create_database, deals, organizations, stage_changes
 from .seed import reset_database
 
 engine = create_database()
@@ -15,8 +16,10 @@ with engine.begin() as connection:
 
 app = FastAPI(title="Accountable")
 app.add_middleware(
-    CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
-    allow_methods=["*"], allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 STAGES = ("New", "Qualified", "Proposal", "Negotiation", "Won", "Lost")
@@ -85,8 +88,14 @@ def list_organizations(search: str = ""):
             rd = dict(r)
             if search and search.lower() not in " ".join(str(v or "") for v in rd.values()).lower():
                 continue
-            contact_count = c.execute(select(func.count()).select_from(contacts).where(contacts.c.organization_id == rd["id"])).scalar_one()
-            open_deals = c.execute(select(deals).where(deals.c.organization_id == rd["id"], deals.c.stage.in_(STAGES[:4]))).mappings().all()
+            contact_count = c.execute(
+                select(func.count()).select_from(contacts).where(contacts.c.organization_id == rd["id"])
+            ).scalar_one()
+            open_deals = (
+                c.execute(select(deals).where(deals.c.organization_id == rd["id"], deals.c.stage.in_(STAGES[:4])))
+                .mappings()
+                .all()
+            )
             rd["contact_count"] = contact_count
             rd["open_deal_count"] = len(open_deals)
             rd["open_value"] = sum(d["value"] for d in open_deals)
@@ -117,8 +126,12 @@ def update_organization(record_id: int, payload: OrganizationIn):
 def get_organization(record_id: int):
     row = require_row(organizations, record_id)
     with engine.begin() as c:
-        row["contacts"] = [dict(r) for r in c.execute(select(contacts).where(contacts.c.organization_id == record_id)).mappings()]
-        row["deals"] = [dict(r) for r in c.execute(select(deals).where(deals.c.organization_id == record_id)).mappings()]
+        row["contacts"] = [
+            dict(r) for r in c.execute(select(contacts).where(contacts.c.organization_id == record_id)).mappings()
+        ]
+        row["deals"] = [
+            dict(r) for r in c.execute(select(deals).where(deals.c.organization_id == record_id)).mappings()
+        ]
     return row
 
 
@@ -132,12 +145,17 @@ def list_contacts(search: str = "", status: str = "All"):
         rows = [dict(r) for r in c.execute(query).mappings()]
         for r in rows:
             if r["organization_id"]:
-                org = c.execute(select(organizations.c.name).where(organizations.c.id == r["organization_id"])).scalar_one_or_none()
+                org = c.execute(
+                    select(organizations.c.name).where(organizations.c.id == r["organization_id"])
+                ).scalar_one_or_none()
                 r["organization"] = org
         if search:
             needle = search.lower()
             rows = [r for r in rows if needle in " ".join(str(v or "") for v in r.values()).lower()]
-        counts = {s: c.execute(select(func.count()).select_from(contacts).where(contacts.c.status == s)).scalar_one() for s in ("Lead", "Qualified", "Customer")}
+        counts = {
+            s: c.execute(select(func.count()).select_from(contacts).where(contacts.c.status == s)).scalar_one()
+            for s in ("Lead", "Qualified", "Customer")
+        }
     return {"rows": rows, "counts": counts}
 
 
@@ -164,16 +182,46 @@ def update_contact(record_id: int, payload: ContactIn):
 def get_contact(record_id: int):
     row = require_row(contacts, record_id)
     with engine.begin() as c:
-        org = c.execute(select(organizations.c.name).where(organizations.c.id == row["organization_id"])).scalar_one_or_none() if row["organization_id"] else None
+        org = (
+            c.execute(
+                select(organizations.c.name).where(organizations.c.id == row["organization_id"])
+            ).scalar_one_or_none()
+            if row["organization_id"]
+            else None
+        )
         row["organization"] = org
         own = [dict(r) for r in c.execute(select(activities).where(activities.c.contact_id == record_id)).mappings()]
         deal_rows = [dict(r) for r in c.execute(select(deals).where(deals.c.main_contact_id == record_id)).mappings()]
         deal_ids = [d["id"] for d in deal_rows]
-        deal_activities = [dict(r) for r in c.execute(select(activities).where(activities.c.deal_id.in_(deal_ids))).mappings()] if deal_ids else []
-        changes = [dict(r) for r in c.execute(select(stage_changes).where(stage_changes.c.deal_id.in_(deal_ids))).mappings()] if deal_ids else []
+        deal_activities = (
+            [dict(r) for r in c.execute(select(activities).where(activities.c.deal_id.in_(deal_ids))).mappings()]
+            if deal_ids
+            else []
+        )
+        changes = (
+            [dict(r) for r in c.execute(select(stage_changes).where(stage_changes.c.deal_id.in_(deal_ids))).mappings()]
+            if deal_ids
+            else []
+        )
         own.extend(deal_activities)
-        timeline = [{**a, "kind": "activity", "deal_name": next((d["name"] for d in deal_rows if d["id"] == a.get("deal_id")), None)} for a in own]
-        timeline.extend([{**x, "kind": "stage_change", "deal_name": next((d["name"] for d in deal_rows if d["id"] == x["deal_id"]), None)} for x in changes])
+        timeline = [
+            {
+                **a,
+                "kind": "activity",
+                "deal_name": next((d["name"] for d in deal_rows if d["id"] == a.get("deal_id")), None),
+            }
+            for a in own
+        ]
+        timeline.extend(
+            [
+                {
+                    **x,
+                    "kind": "stage_change",
+                    "deal_name": next((d["name"] for d in deal_rows if d["id"] == x["deal_id"]), None),
+                }
+                for x in changes
+            ]
+        )
         timeline.sort(key=lambda x: x.get("happened_at") or x.get("changed_at") or datetime.min, reverse=True)
         row["timeline"] = timeline
     return row
@@ -182,10 +230,23 @@ def get_contact(record_id: int):
 @app.get("/api/deals")
 def list_deals(search: str = ""):
     with engine.begin() as c:
-        rows = [dict(r) for r in c.execute(select(deals).order_by(deals.c.close_date.asc().nulls_last(), deals.c.name)).mappings()]
+        rows = [
+            dict(r)
+            for r in c.execute(select(deals).order_by(deals.c.close_date.asc().nulls_last(), deals.c.name)).mappings()
+        ]
         for r in rows:
-            r["organization"] = c.execute(select(organizations.c.name).where(organizations.c.id == r["organization_id"])).scalar_one_or_none() if r["organization_id"] else None
-            r["main_contact"] = c.execute(select(contacts.c.name).where(contacts.c.id == r["main_contact_id"])).scalar_one_or_none() if r["main_contact_id"] else None
+            r["organization"] = (
+                c.execute(
+                    select(organizations.c.name).where(organizations.c.id == r["organization_id"])
+                ).scalar_one_or_none()
+                if r["organization_id"]
+                else None
+            )
+            r["main_contact"] = (
+                c.execute(select(contacts.c.name).where(contacts.c.id == r["main_contact_id"])).scalar_one_or_none()
+                if r["main_contact_id"]
+                else None
+            )
             r["expected_revenue"] = round(r["value"] * r["probability"] / 100)
             if r["close_date"] and r["stage"] in STAGES[:4] and r["close_date"] < date.today():
                 r["late_days"] = (date.today() - r["close_date"]).days
@@ -203,14 +264,19 @@ def apply_stage_change(c, deal_id, old_stage, new_stage):
         close_date = date.today()
     else:
         close_date = previous_close
-    c.execute(update(deals).where(deals.c.id == deal_id).values(
-        stage=new_stage, probability=PROBABILITY[new_stage],
-        close_date=close_date,
-        updated_at=now(),
-    ))
-    c.execute(stage_changes.insert().values(
-        deal_id=deal_id, from_stage=old_stage, to_stage=new_stage, changed_at=now()
-    ))
+    c.execute(
+        update(deals)
+        .where(deals.c.id == deal_id)
+        .values(
+            stage=new_stage,
+            probability=PROBABILITY[new_stage],
+            close_date=close_date,
+            updated_at=now(),
+        )
+    )
+    c.execute(
+        stage_changes.insert().values(deal_id=deal_id, from_stage=old_stage, to_stage=new_stage, changed_at=now())
+    )
     if new_stage == "Won":
         contact_id = c.execute(select(deals.c.main_contact_id).where(deals.c.id == deal_id)).scalar_one_or_none()
         if contact_id:
@@ -228,7 +294,11 @@ def create_deal(payload: DealIn):
     with engine.begin() as c:
         rid = c.execute(deals.insert().values(**data).returning(deals.c.id)).scalar_one()
         if stage == "Won" and data["main_contact_id"]:
-            c.execute(update(contacts).where(contacts.c.id == data["main_contact_id"]).values(status="Customer", updated_at=now()))
+            c.execute(
+                update(contacts)
+                .where(contacts.c.id == data["main_contact_id"])
+                .values(status="Customer", updated_at=now())
+            )
     return require_row(deals, rid)
 
 
@@ -260,10 +330,26 @@ def update_deal(record_id: int, payload: DealIn):
 def get_deal(record_id: int):
     row = require_row(deals, record_id)
     with engine.begin() as c:
-        row["organization"] = c.execute(select(organizations.c.name).where(organizations.c.id == row["organization_id"])).scalar_one_or_none() if row["organization_id"] else None
-        row["main_contact"] = c.execute(select(contacts.c.name).where(contacts.c.id == row["main_contact_id"])).scalar_one_or_none() if row["main_contact_id"] else None
-        timeline = [dict(r) | {"kind": "activity"} for r in c.execute(select(activities).where(activities.c.deal_id == record_id)).mappings()]
-        timeline.extend(dict(r) | {"kind": "stage_change"} for r in c.execute(select(stage_changes).where(stage_changes.c.deal_id == record_id)).mappings())
+        row["organization"] = (
+            c.execute(
+                select(organizations.c.name).where(organizations.c.id == row["organization_id"])
+            ).scalar_one_or_none()
+            if row["organization_id"]
+            else None
+        )
+        row["main_contact"] = (
+            c.execute(select(contacts.c.name).where(contacts.c.id == row["main_contact_id"])).scalar_one_or_none()
+            if row["main_contact_id"]
+            else None
+        )
+        timeline = [
+            dict(r) | {"kind": "activity"}
+            for r in c.execute(select(activities).where(activities.c.deal_id == record_id)).mappings()
+        ]
+        timeline.extend(
+            dict(r) | {"kind": "stage_change"}
+            for r in c.execute(select(stage_changes).where(stage_changes.c.deal_id == record_id)).mappings()
+        )
         timeline.sort(key=lambda x: x.get("happened_at") or x.get("changed_at") or datetime.min, reverse=True)
         row["timeline"] = timeline
     return row
@@ -280,17 +366,27 @@ def move_deal(record_id: int, stage: str = Query(...), position: int = 0):
         else:
             c.execute(update(deals).where(deals.c.id == record_id).values(updated_at=now()))
 
-        destination = [dict(r) for r in c.execute(
-            select(deals).where(deals.c.stage == stage, deals.c.id != record_id).order_by(deals.c.position, deals.c.id)
-        ).mappings()]
+        destination = [
+            dict(r)
+            for r in c.execute(
+                select(deals)
+                .where(deals.c.stage == stage, deals.c.id != record_id)
+                .order_by(deals.c.position, deals.c.id)
+            ).mappings()
+        ]
         destination.insert(max(0, min(position, len(destination))), {"id": record_id})
         for index, item in enumerate(destination):
             c.execute(update(deals).where(deals.c.id == item["id"]).values(position=index))
 
         if old["stage"] != stage:
-            source = [dict(r) for r in c.execute(
-                select(deals).where(deals.c.stage == old["stage"], deals.c.id != record_id).order_by(deals.c.position, deals.c.id)
-            ).mappings()]
+            source = [
+                dict(r)
+                for r in c.execute(
+                    select(deals)
+                    .where(deals.c.stage == old["stage"], deals.c.id != record_id)
+                    .order_by(deals.c.position, deals.c.id)
+                ).mappings()
+            ]
             for index, item in enumerate(source):
                 c.execute(update(deals).where(deals.c.id == item["id"]).values(position=index))
     return require_row(deals, record_id)
@@ -299,9 +395,17 @@ def move_deal(record_id: int, stage: str = Query(...), position: int = 0):
 @app.get("/api/pipeline")
 def pipeline():
     with engine.begin() as c:
-        all_deals = [dict(r) for r in c.execute(select(deals).order_by(deals.c.stage, deals.c.position, deals.c.id)).mappings()]
+        all_deals = [
+            dict(r) for r in c.execute(select(deals).order_by(deals.c.stage, deals.c.position, deals.c.id)).mappings()
+        ]
         for d in all_deals:
-            d["organization"] = c.execute(select(organizations.c.name).where(organizations.c.id == d["organization_id"])).scalar_one_or_none() if d["organization_id"] else None
+            d["organization"] = (
+                c.execute(
+                    select(organizations.c.name).where(organizations.c.id == d["organization_id"])
+                ).scalar_one_or_none()
+                if d["organization_id"]
+                else None
+            )
             d["expected_revenue"] = round(d["value"] * d["probability"] / 100)
         open_deals = [d for d in all_deals if d["stage"] in STAGES[:4]]
         columns = {}
@@ -314,8 +418,12 @@ def pipeline():
                 "value": sum(d["value"] for d in open_rows),
                 "expected": sum(d["expected_revenue"] for d in open_rows),
             }
-    return {"columns": columns, "open_count": len(open_deals), "open_value": sum(d["value"] for d in open_deals),
-            "open_expected": sum(d["expected_revenue"] for d in open_deals)}
+    return {
+        "columns": columns,
+        "open_count": len(open_deals),
+        "open_value": sum(d["value"] for d in open_deals),
+        "open_expected": sum(d["expected_revenue"] for d in open_deals),
+    }
 
 
 @app.get("/api/activities")
@@ -370,23 +478,34 @@ def delete_preview(kind: str, record_id: int):
     require_row(tables[kind], record_id)
     with engine.begin() as c:
         if kind == "organization":
-            deal_ids = [r[0] for r in c.execute(select(deals.c.id).where(deals.c.organization_id == record_id))]
             counts = {
                 "organizations": 1,
-                "contacts_unlinked": c.execute(select(func.count()).select_from(contacts).where(contacts.c.organization_id == record_id)).scalar_one(),
-                "deals_unlinked": c.execute(select(func.count()).select_from(deals).where(deals.c.organization_id == record_id)).scalar_one(),
+                "contacts_unlinked": c.execute(
+                    select(func.count()).select_from(contacts).where(contacts.c.organization_id == record_id)
+                ).scalar_one(),
+                "deals_unlinked": c.execute(
+                    select(func.count()).select_from(deals).where(deals.c.organization_id == record_id)
+                ).scalar_one(),
             }
         elif kind == "contact":
             counts = {
                 "contacts": 1,
-                "deals_unlinked": c.execute(select(func.count()).select_from(deals).where(deals.c.main_contact_id == record_id)).scalar_one(),
-                "activities": c.execute(select(func.count()).select_from(activities).where(activities.c.contact_id == record_id)).scalar_one(),
+                "deals_unlinked": c.execute(
+                    select(func.count()).select_from(deals).where(deals.c.main_contact_id == record_id)
+                ).scalar_one(),
+                "activities": c.execute(
+                    select(func.count()).select_from(activities).where(activities.c.contact_id == record_id)
+                ).scalar_one(),
             }
         elif kind == "deal":
             counts = {
                 "deals": 1,
-                "activities": c.execute(select(func.count()).select_from(activities).where(activities.c.deal_id == record_id)).scalar_one(),
-                "stage_changes": c.execute(select(func.count()).select_from(stage_changes).where(stage_changes.c.deal_id == record_id)).scalar_one(),
+                "activities": c.execute(
+                    select(func.count()).select_from(activities).where(activities.c.deal_id == record_id)
+                ).scalar_one(),
+                "stage_changes": c.execute(
+                    select(func.count()).select_from(stage_changes).where(stage_changes.c.deal_id == record_id)
+                ).scalar_one(),
             }
         else:
             counts = {"activities": 1}
@@ -402,8 +521,6 @@ def delete_record(kind: str, record_id: int):
     require_row(table, record_id)
     with engine.begin() as c:
         if kind == "organizations":
-            deal_ids = [r[0] for r in c.execute(select(deals.c.id).where(deals.c.organization_id == record_id))]
-            contact_ids = [r[0] for r in c.execute(select(contacts.c.id).where(contacts.c.organization_id == record_id))]
             c.execute(update(deals).where(deals.c.organization_id == record_id).values(organization_id=None))
             c.execute(update(contacts).where(contacts.c.organization_id == record_id).values(organization_id=None))
             c.execute(delete(organizations).where(organizations.c.id == record_id))
@@ -424,35 +541,67 @@ def dashboard(period: str = "quarter", follow_up_period: str = "week"):
     if period == "year":
         start, end = date(today.year, 1, 1), today
     elif period == "last_quarter":
-        first_this = date(today.year, ((today.month - 1)//3)*3 + 1, 1)
+        first_this = date(today.year, ((today.month - 1) // 3) * 3 + 1, 1)
         end = first_this - timedelta(days=1)
-        start = date(end.year, ((end.month - 1)//3)*3 + 1, 1)
+        start = date(end.year, ((end.month - 1) // 3) * 3 + 1, 1)
     elif period == "last_year":
         start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
     else:
-        start = date(today.year, ((today.month - 1)//3)*3 + 1, 1)
+        start = date(today.year, ((today.month - 1) // 3) * 3 + 1, 1)
         end = today
 
     with engine.begin() as c:
-        won = [dict(r) for r in c.execute(select(deals).where(deals.c.stage == "Won", deals.c.close_date >= start, deals.c.close_date <= end)).mappings()]
-        lost_count = c.execute(select(func.count()).select_from(deals).where(deals.c.stage == "Lost", deals.c.close_date >= start, deals.c.close_date <= end)).scalar_one()
+        won = [
+            dict(r)
+            for r in c.execute(
+                select(deals).where(deals.c.stage == "Won", deals.c.close_date >= start, deals.c.close_date <= end)
+            ).mappings()
+        ]
+        lost_count = c.execute(
+            select(func.count())
+            .select_from(deals)
+            .where(deals.c.stage == "Lost", deals.c.close_date >= start, deals.c.close_date <= end)
+        ).scalar_one()
         open_rows = [dict(r) for r in c.execute(select(deals).where(deals.c.stage.in_(STAGES[:4]))).mappings()]
         all_recent = []
-        for r in c.execute(select(activities).where(activities.c.happened_at <= datetime.now()).order_by(activities.c.happened_at.desc()).limit(10)).mappings():
+        for r in c.execute(
+            select(activities)
+            .where(activities.c.happened_at <= datetime.now())
+            .order_by(activities.c.happened_at.desc())
+            .limit(10)
+        ).mappings():
             all_recent.append(dict(r) | {"kind": "activity"})
-        for r in c.execute(select(stage_changes).where(stage_changes.c.changed_at <= datetime.now()).order_by(stage_changes.c.changed_at.desc()).limit(10)).mappings():
+        for r in c.execute(
+            select(stage_changes)
+            .where(stage_changes.c.changed_at <= datetime.now())
+            .order_by(stage_changes.c.changed_at.desc())
+            .limit(10)
+        ).mappings():
             all_recent.append(dict(r) | {"kind": "stage_change"})
         all_recent.sort(key=lambda x: x.get("happened_at") or x.get("changed_at") or datetime.min, reverse=True)
         all_recent = all_recent[:10]
-        followups = [dict(r) for r in c.execute(select(activities).where(activities.c.follow_up_date.is_not(None), activities.c.done.is_(False)).order_by(activities.c.follow_up_date)).mappings()]
+        followups = [
+            dict(r)
+            for r in c.execute(
+                select(activities)
+                .where(activities.c.follow_up_date.is_not(None), activities.c.done.is_(False))
+                .order_by(activities.c.follow_up_date)
+            ).mappings()
+        ]
 
     open_value = sum(d["value"] for d in open_rows)
     open_expected = round(sum(d["value"] * d["probability"] for d in open_rows) / 100)
     funnel = []
     for stage in STAGES[:4]:
         rows = [d for d in open_rows if d["stage"] == stage]
-        funnel.append({"stage": stage, "count": len(rows), "value": sum(d["value"] for d in rows),
-                       "expected": round(sum(d["value"] * d["probability"] for d in rows) / 100)})
+        funnel.append(
+            {
+                "stage": stage,
+                "count": len(rows),
+                "value": sum(d["value"] for d in rows),
+                "expected": round(sum(d["value"] * d["probability"] for d in rows) / 100),
+            }
+        )
 
     is_year_period = period in ("year", "last_year")
     revenue_chart = []
@@ -460,7 +609,11 @@ def dashboard(period: str = "quarter", follow_up_period: str = "week"):
     if is_year_period:
         cursor = date(start.year, start.month, 1)
         while cursor <= end:
-            point_end = min(date(cursor.year + (cursor.month == 12), 1 if cursor.month == 12 else cursor.month + 1, 1) - timedelta(days=1), end)
+            point_end = min(
+                date(cursor.year + (cursor.month == 12), 1 if cursor.month == 12 else cursor.month + 1, 1)
+                - timedelta(days=1),
+                end,
+            )
             point_won = [d for d in won if d["close_date"] and cursor <= d["close_date"] <= point_end]
             cumulative = [d for d in won if d["close_date"] and d["close_date"] <= point_end]
             revenue_chart.append({"label": cursor.strftime("%b"), "value": sum(d["value"] for d in cumulative)})

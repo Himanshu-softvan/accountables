@@ -1,72 +1,537 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Accountable - Forecast</title>
-  <style>
-    :root { --bg:#f0f4f5; --ink:#073b4c; --green:#06d6a0; --yellow:#ffc145; --coral:#f78c6b; --cerulean:#118ab2; --raspberry:#ef476f; --white:#fff; --muted:#66808a; }
-    * {box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans","Segoe UI",sans-serif;font-size:13px}
-    .shell{max-width:1440px;margin:auto;min-height:900px;padding:18px 28px}
-    .topbar{height:58px;display:flex;align-items:center;gap:28px}
-    .brand{font-size:20px;font-weight:900;margin-right:auto}.brand b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--green);margin-right:8px}
-    .nav{display:flex;gap:5px}.nav span{padding:9px 12px;border-radius:9px}.nav .active{background:white;font-weight:800}
-    .period{background:white;border-radius:9px;padding:9px 12px}.avatar{width:34px;height:34px;border-radius:50%;background:var(--coral);display:grid;place-items:center;font-weight:800}
-    .hero{height:116px;display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:12px;margin:8px 0 12px}
-    .hero .main{background:var(--ink);color:white;border-radius:18px;padding:18px 22px}.hero .main small{color:#cdd8db}.hero .main strong{display:block;font-family:"JetBrains Mono",monospace;font-size:32px;margin-top:7px}
-    .metric{background:white;border-radius:18px;padding:18px}.metric small{color:var(--muted);font-weight:700}.metric strong{display:block;font-family:"JetBrains Mono",monospace;font-size:24px;margin-top:10px}.metric em{display:block;color:#08765d;font-style:normal;font-size:11px;margin-top:7px}
-    .content{display:grid;grid-template-columns:1fr 300px;gap:12px}
-    .left{min-width:0}.charts{height:235px;display:grid;grid-template-columns:1.35fr .65fr;gap:12px}
-    .panel{background:white;border-radius:18px;padding:14px 16px}.panel h2{margin:0 0 8px;font-size:15px}
-    svg{width:100%;height:174px}
-    .barrow{height:174px;display:flex;align-items:flex-end;gap:9px;padding:10px 2px 0}.barrow i{flex:1;border-radius:7px 7px 2px 2px;display:block}
-    .pipeline{margin-top:12px}.pipeline-title{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px}.pipeline-title h2{margin:0;font-size:16px}.pipeline-title b{font-family:"JetBrains Mono",monospace;font-size:11px}
-    .board{display:grid;grid-template-columns:repeat(6,minmax(145px,1fr));gap:8px;overflow:hidden}
-    .column{border-radius:14px;padding:9px;background:#e5ecee;height:360px}.column:nth-child(1){background:#eef7f4}.column:nth-child(2){background:#fff6df}.column:nth-child(3){background:#fff0e9}.column:nth-child(4){background:#e6f3f7}
-    .colhead{height:50px;display:flex;justify-content:space-between}.colhead strong{font-size:12px}.colhead small{display:block;font-family:"JetBrains Mono",monospace;color:var(--muted);font-size:9px;margin-top:4px}
-    .card{background:white;border-radius:11px;padding:10px;margin:0 0 8px}.card strong{display:block;font-size:11px}.card .org{color:var(--muted);display:block;margin-top:4px}.card .foot{display:flex;justify-content:space-between;margin-top:9px}.card b{font-family:"JetBrains Mono",monospace;font-size:11px}.tag{border-radius:5px;padding:2px 4px;background:#ffe5ec;color:#a72d4e;font-size:9px;font-weight:800}
-    .side{display:flex;flex-direction:column;gap:12px}.funnel{height:235px}.funnellist{height:174px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
-    .funnelrow{display:grid;grid-template-columns:72px 1fr 46px;align-items:center;gap:7px}.funnelrow span{font-size:10px}.track{height:20px;background:#edf2f3;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;border-radius:6px}.funnelrow b{font-family:"JetBrains Mono",monospace;font-size:9px;text-align:right}
-    .feed{flex:1}.feedrow{border-top:1px solid #edf2f3;padding:8px 0}.feedrow:first-child{border-top:0}.feedrow b{display:block;font-size:11px}.feedrow small{color:var(--muted)}
-  </style>
-</head>
-<body>
-<div class="shell">
-  <div class="topbar">
-    <div class="brand"><b>A</b>Accountable</div>
-    <div class="nav"><span>Dashboard</span><span>Organizations</span><span>Contacts</span><span>Deals</span><span class="active">Pipeline</span></div>
-    <div class="period">Quarter to date⌄</div><div class="avatar">AM</div>
-  </div>
-  <section class="hero">
-    <div class="main"><small>Revenue won this quarter</small><strong>$148,500</strong></div>
-    <div class="metric"><small>Deals won</small><strong>6</strong><em>+2 vs. last quarter</em></div>
-    <div class="metric"><small>Win rate</small><strong>55%</strong><em>11 decisions</em></div>
-    <div class="metric"><small>Open pipeline</small><strong>$482K</strong><em>17 deals</em></div>
-    <div class="metric"><small>Expected revenue</small><strong>$218K</strong><em>45% weighted</em></div>
-  </section>
-  <div class="content">
-    <div class="left">
-      <div class="charts">
-        <div class="panel"><h2>Revenue won</h2><svg viewBox="0 0 430 174" preserveAspectRatio="none"><g stroke="#edf2f3"><line x1="20" y1="20" x2="410" y2="20"/><line x1="20" y1="58" x2="410" y2="58"/><line x1="20" y1="96" x2="410" y2="96"/><line x1="20" y1="134" x2="410" y2="134"/></g><path d="M20 135 C58 128,70 122,92 116 S136 108,162 99 S202 86,230 78 S270 64,298 57 S350 38,410 28" fill="none" stroke="#08765d" stroke-width="5"/><circle cx="410" cy="28" r="6" fill="#06d6a0"/></svg></div>
-        <div class="panel"><h2>Deals won</h2><div class="barrow"><i style="height:46%;background:#ffc145"></i><i style="height:72%;background:#f78c6b"></i><i style="height:38%;background:#118ab2"></i><i style="height:86%;background:#06d6a0"></i><i style="height:58%;background:#ef476f"></i><i style="height:100%;background:#073b4c"></i></div></div>
-      </div>
-      <div class="pipeline">
-        <div class="pipeline-title"><h2>Active pipeline</h2><b>$482K open · $218K expected</b></div>
-        <div class="board">
-          <div class="column"><div class="colhead"><div><strong>New</strong><small>$92K · $9K</small></div><b>4</b></div><div class="card"><strong>Vertex onboarding</strong><span class="org">Vertex Co.</span><div class="foot"><b>$28K</b><span>10%</span></div></div><div class="card"><strong>Bright Labs</strong><span class="org">Bright Labs</span><div class="foot"><b>$18K</b><span>10%</span></div></div></div>
-          <div class="column"><div class="colhead"><div><strong>Qualified</strong><small>$118K · $30K</small></div><b>5</b></div><div class="card"><strong>Atlas expansion</strong><span class="org">Atlas Inc.</span><div class="foot"><b>$48K</b><span>25%</span></div></div><div class="card"><strong>Fieldhouse ERP</strong><span class="org">Fieldhouse</span><div class="foot"><b>$32K</b><span>25%</span></div></div></div>
-          <div class="column"><div class="colhead"><div><strong>Proposal</strong><small>$146K · $73K</small></div><b>5</b></div><div class="card"><strong>Northwind renewal</strong><span class="org">Northwind</span><div class="foot"><b>$84K</b><span class="tag">Late 6d</span></div></div><div class="card"><strong>Orchid suite</strong><span class="org">Orchid</span><div class="foot"><b>$62K</b><span>50%</span></div></div></div>
-          <div class="column"><div class="colhead"><div><strong>Negotiation</strong><small>$126K · $95K</small></div><b>3</b></div><div class="card"><strong>Harbor rollout</strong><span class="org">Harbor</span><div class="foot"><b>$72K</b><span>75%</span></div></div><div class="card"><strong>Solace network</strong><span class="org">Solace</span><div class="foot"><b>$54K</b><span class="tag">Late 2d</span></div></div></div>
-          <div class="column"><div class="colhead"><div><strong>Won</strong><small>This quarter</small></div><b>6</b></div><div class="card"><strong>Redwood office</strong><span class="org">Redwood</span><div class="foot"><b>$65K</b><span>100%</span></div></div><div class="card"><strong>Northstar</strong><span class="org">Northstar</span><div class="foot"><b>$38K</b><span>100%</span></div></div></div>
-          <div class="column"><div class="colhead"><div><strong>Lost</strong><small>This quarter</small></div><b>2</b></div><div class="card"><strong>Atlas expansion</strong><span class="org">Atlas Inc.</span><div class="foot"><b>$48K</b><span>0%</span></div></div></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accountable - Forecast</title>
+    <style>
+      :root {
+        --bg: #f0f4f5;
+        --ink: #073b4c;
+        --green: #06d6a0;
+        --yellow: #ffc145;
+        --coral: #f78c6b;
+        --cerulean: #118ab2;
+        --raspberry: #ef476f;
+        --white: #fff;
+        --muted: #66808a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Instrument Sans", "Segoe UI", sans-serif;
+        font-size: 13px;
+      }
+      .shell {
+        max-width: 1440px;
+        margin: auto;
+        min-height: 900px;
+        padding: 18px 28px;
+      }
+      .topbar {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+      .brand {
+        font-size: 20px;
+        font-weight: 900;
+        margin-right: auto;
+      }
+      .brand b {
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--green);
+        margin-right: 8px;
+      }
+      .nav {
+        display: flex;
+        gap: 5px;
+      }
+      .nav span {
+        padding: 9px 12px;
+        border-radius: 9px;
+      }
+      .nav .active {
+        background: white;
+        font-weight: 800;
+      }
+      .period {
+        background: white;
+        border-radius: 9px;
+        padding: 9px 12px;
+      }
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--coral);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+      }
+      .hero {
+        height: 116px;
+        display: grid;
+        grid-template-columns: 1.35fr repeat(4, 1fr);
+        gap: 12px;
+        margin: 8px 0 12px;
+      }
+      .hero .main {
+        background: var(--ink);
+        color: white;
+        border-radius: 18px;
+        padding: 18px 22px;
+      }
+      .hero .main small {
+        color: #cdd8db;
+      }
+      .hero .main strong {
+        display: block;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 32px;
+        margin-top: 7px;
+      }
+      .metric {
+        background: white;
+        border-radius: 18px;
+        padding: 18px;
+      }
+      .metric small {
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .metric strong {
+        display: block;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 24px;
+        margin-top: 10px;
+      }
+      .metric em {
+        display: block;
+        color: #08765d;
+        font-style: normal;
+        font-size: 11px;
+        margin-top: 7px;
+      }
+      .content {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 12px;
+      }
+      .left {
+        min-width: 0;
+      }
+      .charts {
+        height: 235px;
+        display: grid;
+        grid-template-columns: 1.35fr 0.65fr;
+        gap: 12px;
+      }
+      .panel {
+        background: white;
+        border-radius: 18px;
+        padding: 14px 16px;
+      }
+      .panel h2 {
+        margin: 0 0 8px;
+        font-size: 15px;
+      }
+      svg {
+        width: 100%;
+        height: 174px;
+      }
+      .barrow {
+        height: 174px;
+        display: flex;
+        align-items: flex-end;
+        gap: 9px;
+        padding: 10px 2px 0;
+      }
+      .barrow i {
+        flex: 1;
+        border-radius: 7px 7px 2px 2px;
+        display: block;
+      }
+      .pipeline {
+        margin-top: 12px;
+      }
+      .pipeline-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 2px 8px;
+      }
+      .pipeline-title h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .pipeline-title b {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(145px, 1fr));
+        gap: 8px;
+        overflow: hidden;
+      }
+      .column {
+        border-radius: 14px;
+        padding: 9px;
+        background: #e5ecee;
+        height: 360px;
+      }
+      .column:nth-child(1) {
+        background: #eef7f4;
+      }
+      .column:nth-child(2) {
+        background: #fff6df;
+      }
+      .column:nth-child(3) {
+        background: #fff0e9;
+      }
+      .column:nth-child(4) {
+        background: #e6f3f7;
+      }
+      .colhead {
+        height: 50px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .colhead strong {
+        font-size: 12px;
+      }
+      .colhead small {
+        display: block;
+        font-family: "JetBrains Mono", monospace;
+        color: var(--muted);
+        font-size: 9px;
+        margin-top: 4px;
+      }
+      .card {
+        background: white;
+        border-radius: 11px;
+        padding: 10px;
+        margin: 0 0 8px;
+      }
+      .card strong {
+        display: block;
+        font-size: 11px;
+      }
+      .card .org {
+        color: var(--muted);
+        display: block;
+        margin-top: 4px;
+      }
+      .card .foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 9px;
+      }
+      .card b {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+      }
+      .tag {
+        border-radius: 5px;
+        padding: 2px 4px;
+        background: #ffe5ec;
+        color: #a72d4e;
+        font-size: 9px;
+        font-weight: 800;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .funnel {
+        height: 235px;
+      }
+      .funnellist {
+        height: 174px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+      .funnelrow {
+        display: grid;
+        grid-template-columns: 72px 1fr 46px;
+        align-items: center;
+        gap: 7px;
+      }
+      .funnelrow span {
+        font-size: 10px;
+      }
+      .track {
+        height: 20px;
+        background: #edf2f3;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+      }
+      .funnelrow b {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        text-align: right;
+      }
+      .feed {
+        flex: 1;
+      }
+      .feedrow {
+        border-top: 1px solid #edf2f3;
+        padding: 8px 0;
+      }
+      .feedrow:first-child {
+        border-top: 0;
+      }
+      .feedrow b {
+        display: block;
+        font-size: 11px;
+      }
+      .feedrow small {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand"><b>A</b>Accountable</div>
+        <div class="nav">
+          <span>Dashboard</span><span>Organizations</span><span>Contacts</span
+          ><span>Deals</span><span class="active">Pipeline</span>
         </div>
+        <div class="period">Quarter to date⌄</div>
+        <div class="avatar">AM</div>
+      </div>
+      <section class="hero">
+        <div class="main">
+          <small>Revenue won this quarter</small><strong>$148,500</strong>
+        </div>
+        <div class="metric">
+          <small>Deals won</small><strong>6</strong><em>+2 vs. last quarter</em>
+        </div>
+        <div class="metric">
+          <small>Win rate</small><strong>55%</strong><em>11 decisions</em>
+        </div>
+        <div class="metric">
+          <small>Open pipeline</small><strong>$482K</strong><em>17 deals</em>
+        </div>
+        <div class="metric">
+          <small>Expected revenue</small><strong>$218K</strong
+          ><em>45% weighted</em>
+        </div>
+      </section>
+      <div class="content">
+        <div class="left">
+          <div class="charts">
+            <div class="panel">
+              <h2>Revenue won</h2>
+              <svg viewBox="0 0 430 174" preserveAspectRatio="none">
+                <g stroke="#edf2f3">
+                  <line x1="20" y1="20" x2="410" y2="20" />
+                  <line x1="20" y1="58" x2="410" y2="58" />
+                  <line x1="20" y1="96" x2="410" y2="96" />
+                  <line x1="20" y1="134" x2="410" y2="134" />
+                </g>
+                <path
+                  d="M20 135 C58 128,70 122,92 116 S136 108,162 99 S202 86,230 78 S270 64,298 57 S350 38,410 28"
+                  fill="none"
+                  stroke="#08765d"
+                  stroke-width="5"
+                />
+                <circle cx="410" cy="28" r="6" fill="#06d6a0" />
+              </svg>
+            </div>
+            <div class="panel">
+              <h2>Deals won</h2>
+              <div class="barrow">
+                <i style="height: 46%; background: #ffc145"></i
+                ><i style="height: 72%; background: #f78c6b"></i
+                ><i style="height: 38%; background: #118ab2"></i
+                ><i style="height: 86%; background: #06d6a0"></i
+                ><i style="height: 58%; background: #ef476f"></i
+                ><i style="height: 100%; background: #073b4c"></i>
+              </div>
+            </div>
+          </div>
+          <div class="pipeline">
+            <div class="pipeline-title">
+              <h2>Active pipeline</h2>
+              <b>$482K open · $218K expected</b>
+            </div>
+            <div class="board">
+              <div class="column">
+                <div class="colhead">
+                  <div><strong>New</strong><small>$92K · $9K</small></div>
+                  <b>4</b>
+                </div>
+                <div class="card">
+                  <strong>Vertex onboarding</strong
+                  ><span class="org">Vertex Co.</span>
+                  <div class="foot"><b>$28K</b><span>10%</span></div>
+                </div>
+                <div class="card">
+                  <strong>Bright Labs</strong
+                  ><span class="org">Bright Labs</span>
+                  <div class="foot"><b>$18K</b><span>10%</span></div>
+                </div>
+              </div>
+              <div class="column">
+                <div class="colhead">
+                  <div>
+                    <strong>Qualified</strong><small>$118K · $30K</small>
+                  </div>
+                  <b>5</b>
+                </div>
+                <div class="card">
+                  <strong>Atlas expansion</strong
+                  ><span class="org">Atlas Inc.</span>
+                  <div class="foot"><b>$48K</b><span>25%</span></div>
+                </div>
+                <div class="card">
+                  <strong>Fieldhouse ERP</strong
+                  ><span class="org">Fieldhouse</span>
+                  <div class="foot"><b>$32K</b><span>25%</span></div>
+                </div>
+              </div>
+              <div class="column">
+                <div class="colhead">
+                  <div>
+                    <strong>Proposal</strong><small>$146K · $73K</small>
+                  </div>
+                  <b>5</b>
+                </div>
+                <div class="card">
+                  <strong>Northwind renewal</strong
+                  ><span class="org">Northwind</span>
+                  <div class="foot">
+                    <b>$84K</b><span class="tag">Late 6d</span>
+                  </div>
+                </div>
+                <div class="card">
+                  <strong>Orchid suite</strong><span class="org">Orchid</span>
+                  <div class="foot"><b>$62K</b><span>50%</span></div>
+                </div>
+              </div>
+              <div class="column">
+                <div class="colhead">
+                  <div>
+                    <strong>Negotiation</strong><small>$126K · $95K</small>
+                  </div>
+                  <b>3</b>
+                </div>
+                <div class="card">
+                  <strong>Harbor rollout</strong><span class="org">Harbor</span>
+                  <div class="foot"><b>$72K</b><span>75%</span></div>
+                </div>
+                <div class="card">
+                  <strong>Solace network</strong><span class="org">Solace</span>
+                  <div class="foot">
+                    <b>$54K</b><span class="tag">Late 2d</span>
+                  </div>
+                </div>
+              </div>
+              <div class="column">
+                <div class="colhead">
+                  <div><strong>Won</strong><small>This quarter</small></div>
+                  <b>6</b>
+                </div>
+                <div class="card">
+                  <strong>Redwood office</strong
+                  ><span class="org">Redwood</span>
+                  <div class="foot"><b>$65K</b><span>100%</span></div>
+                </div>
+                <div class="card">
+                  <strong>Northstar</strong><span class="org">Northstar</span>
+                  <div class="foot"><b>$38K</b><span>100%</span></div>
+                </div>
+              </div>
+              <div class="column">
+                <div class="colhead">
+                  <div><strong>Lost</strong><small>This quarter</small></div>
+                  <b>2</b>
+                </div>
+                <div class="card">
+                  <strong>Atlas expansion</strong
+                  ><span class="org">Atlas Inc.</span>
+                  <div class="foot"><b>$48K</b><span>0%</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="side">
+          <div class="panel funnel">
+            <h2>Open funnel</h2>
+            <div class="funnellist">
+              <div class="funnelrow">
+                <span>Negotiation</span>
+                <div class="track">
+                  <i style="width: 86%; background: #118ab2"></i>
+                </div>
+                <b>$126K</b>
+              </div>
+              <div class="funnelrow">
+                <span>Proposal</span>
+                <div class="track">
+                  <i style="width: 100%; background: #63dcb9"></i>
+                </div>
+                <b>$146K</b>
+              </div>
+              <div class="funnelrow">
+                <span>Qualified</span>
+                <div class="track">
+                  <i style="width: 81%; background: #f78c6b"></i>
+                </div>
+                <b>$118K</b>
+              </div>
+              <div class="funnelrow">
+                <span>New</span>
+                <div class="track">
+                  <i style="width: 63%; background: #ffc145"></i>
+                </div>
+                <b>$92K</b>
+              </div>
+            </div>
+          </div>
+          <div class="panel feed">
+            <h2>Follow-ups</h2>
+            <div class="feedrow">
+              <b>Northwind renewal</b><small>Overdue · 6 days</small>
+            </div>
+            <div class="feedrow">
+              <b>Call Maya Chen</b><small>Today · 11:30 AM</small>
+            </div>
+            <div class="feedrow">
+              <b>Send Harbor proposal</b><small>Friday · 2:00 PM</small>
+            </div>
+            <h2 style="margin-top: 14px">Recent activity</h2>
+            <div class="feedrow">
+              <b>Redwood office won</b><small>20 minutes ago</small>
+            </div>
+            <div class="feedrow">
+              <b>Moved Orion to Proposal</b><small>Yesterday</small>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
-    <aside class="side">
-      <div class="panel funnel"><h2>Open funnel</h2><div class="funnellist"><div class="funnelrow"><span>Negotiation</span><div class="track"><i style="width:86%;background:#118ab2"></i></div><b>$126K</b></div><div class="funnelrow"><span>Proposal</span><div class="track"><i style="width:100%;background:#63dcb9"></i></div><b>$146K</b></div><div class="funnelrow"><span>Qualified</span><div class="track"><i style="width:81%;background:#f78c6b"></i></div><b>$118K</b></div><div class="funnelrow"><span>New</span><div class="track"><i style="width:63%;background:#ffc145"></i></div><b>$92K</b></div></div></div>
-      <div class="panel feed"><h2>Follow-ups</h2><div class="feedrow"><b>Northwind renewal</b><small>Overdue · 6 days</small></div><div class="feedrow"><b>Call Maya Chen</b><small>Today · 11:30 AM</small></div><div class="feedrow"><b>Send Harbor proposal</b><small>Friday · 2:00 PM</small></div><h2 style="margin-top:14px">Recent activity</h2><div class="feedrow"><b>Redwood office won</b><small>20 minutes ago</small></div><div class="feedrow"><b>Moved Orion to Proposal</b><small>Yesterday</small></div></div>
-    </aside>
-  </div>
-</div>
-</body>
+  </body>
 </html>

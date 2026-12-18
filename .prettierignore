@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.venv/
+package-lock.json
+docs/STANDARDS.md

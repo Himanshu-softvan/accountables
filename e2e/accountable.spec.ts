@@ -6,7 +6,9 @@ test("loads dashboard and main sections", async ({ page }) => {
   await expect(page.getByText("Active pipeline")).toBeVisible();
 
   await page.getByRole("link", { name: "Organizations" }).click();
-  await expect(page.getByRole("heading", { name: "Organizations" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Organizations" }),
+  ).toBeVisible();
   await expect(page.getByPlaceholder("Search organizations")).toBeVisible();
 
   await page.getByRole("link", { name: "Contacts" }).click();

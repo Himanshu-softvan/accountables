@@ -18,3 +18,4 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Verification
 
 - Run `npm test` before completing a change. It runs backend pytest tests, frontend Vitest tests, and Playwright end-to-end tests.
+- Run `npm run check` before completing a change. It runs formatting, ESLint, Ruff, complexity, type checking, gitleaks, unit coverage, and Playwright.

@@ -1,15 +1,26 @@
 import os
 from pathlib import Path
+
 from sqlalchemy import (
-    Boolean, Column, Date, DateTime, ForeignKey, Integer, MetaData, String,
-    Table, Text, create_engine
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
 )
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.engine import Engine
 
 metadata = MetaData()
 
 organizations = Table(
-    "organizations", metadata,
+    "organizations",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
     Column("website", String),
@@ -19,7 +30,8 @@ organizations = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 contacts = Table(
-    "contacts", metadata,
+    "contacts",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
     Column("email", String),
@@ -31,7 +43,8 @@ contacts = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 deals = Table(
-    "deals", metadata,
+    "deals",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
@@ -45,7 +58,8 @@ deals = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 activities = Table(
-    "activities", metadata,
+    "activities",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("type", String, nullable=False),
     Column("description", Text, nullable=False),
@@ -58,7 +72,8 @@ activities = Table(
     Column("updated_at", DateTime, nullable=False),
 )
 stage_changes = Table(
-    "stage_changes", metadata,
+    "stage_changes",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE"), nullable=False),
     Column("from_stage", String, nullable=False),
@@ -74,7 +89,7 @@ def database_url() -> str:
     return f"sqlite:///{Path(__file__).resolve().parent.parent / 'accountables.db'}"
 
 
-def create_database() -> tuple:
+def create_database() -> Engine:
     url = database_url()
     if url.startswith("sqlite"):
         engine = create_engine(url, connect_args={"check_same_thread": False})
