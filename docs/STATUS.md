@@ -14,6 +14,8 @@ The six selected review findings were addressed: reopened deals preserve close d
 
 The repository check harness now provides `npm run check`, `npm run check:quick`, and `npm run format` for formatting, linting, complexity, types, secrets, and test coverage.
 
+The product specification is indexed by `docs/spec.md`, with product-area details in `docs/specs/`. Contributors read the summary first and then the area files relevant to their change; reviews check those area specifications.
+
 Lefthook is installed and runs a pre-commit staged-format, lint, type, and gitleaks check. This Copilot SDK session does not expose a turn-finish Stop hook or a project edit hook API, so automatic `check:quick` after turns and `.env` edit blocking cannot be enforced by an agent hook here.
 
 GitHub Actions runs a `check` job on every push. It scans the repository with gitleaks before setup, installs Node and uv, and runs `npm run check:quick`; it does not run Playwright end-to-end tests or upload a browser report.

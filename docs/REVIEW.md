@@ -8,8 +8,8 @@ Make a separate pass over every change for each of these:
 
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what those documents say, with nothing missing and nothing extra.
-- **Matches spec.md:** flag code that implements behavior not described in `docs/spec.md`.
+- **Matches the specifications and plan:** the change does what `docs/spec.md`, the relevant `docs/specs/` area files, and `plan.md` say, with nothing missing and nothing extra.
+- **Matches the specifications:** flag code that implements behavior not described in `docs/spec.md` or the relevant `docs/specs/` area files.
 - **Matches STANDARDS.md:** check the change against `docs/STANDARDS.md`.
 - **Theme and responsive UI:** verify text contrast on colored surfaces in both themes and check laptop, tablet, and phone viewports for page-level overflow.
 
