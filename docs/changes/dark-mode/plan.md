@@ -73,6 +73,7 @@ This plan implements the dark-mode change in `docs/changes/dark-mode/intent.md` 
 5. Ensure dialogs, delete confirmations, form validation, toast-like messages, and activity controls use theme tokens.
 6. Verify hover, focus, selected, disabled, and error states have distinct contrast-safe states.
 7. Do not introduce a dark-style layout that changes light-mode spacing or structure.
+8. Provide responsive layouts for laptop, tablet and phone widths without page-level horizontal overflow.
 
 ### Phase 5: Unit coverage
 

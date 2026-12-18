@@ -179,7 +179,12 @@ main {
 .main-metric small,
 .metric small {
   display: block;
-  color: var(--ink);
+}
+.main-metric small {
+  color: var(--hero-ink);
+}
+.metric small {
+  color: var(--muted);
 }
 .main-metric strong {
   display: block;

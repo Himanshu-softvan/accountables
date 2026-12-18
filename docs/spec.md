@@ -10,10 +10,10 @@ A small business may currently track customers and sales across spreadsheets, in
 
 - One salesperson uses Accountable on their own computer.
 - The app runs locally on Mac, Linux, or Windows.
-- It has a light-mode and dark-mode laptop-and-desktop interface. It is designed for 1440x900 and supports 1280x800.
+- It has a responsive light-mode and dark-mode interface for laptop, tablet and phone widths. It is designed for 1440x900 and supports 1280x800 and smaller contained layouts.
 - The runtime is offline and stores data in a SQLite database file inside the project next to the backend.
 - Setup is documented in `docs/STATUS.md`.
-- No sign-in, multiple users, remote access, device theme following, mobile layout, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
+- No sign-in, multiple users, remote access, device theme following, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
 
 ### Navigation
 

@@ -15,12 +15,12 @@ A dark mode with a toggle on every page, across every section.
 - Colors stay in one place, as tokens, with no scattered overrides.
 - Text in dark mode meets the same contrast rules as spec.md.
 - Charts, dialogs and messages follow the mode too.
+- The layout is responsive on laptops, tablets and phones.
 - No new dependencies unless the plan makes the case for one.
 
 ## Not in this change
 
 - Following the device's own dark mode setting.
-- A layout for phones.
 
 ## Success criteria
 
