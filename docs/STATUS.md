@@ -23,3 +23,5 @@ Dark mode is implemented with a header toggle, persisted light/dark preference, 
 The responsive layout now reflows the header and Dashboard at laptop, tablet, and narrow widths, while tables and the Pipeline use contained horizontal scrolling.
 
 Final Playwright verification at 1440x900 captured Dashboard and Pipeline screenshots in both light and dark mode under `docs/changes/dark-mode/`. Responsive browser checks pass at laptop, tablet, and phone widths with no page-level horizontal overflow or console errors.
+
+Project subagents `reviewer` and `ui-check` are available in `.github/agents/` for read-only branch review and Playwright UI checking.
