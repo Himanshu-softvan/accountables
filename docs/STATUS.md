@@ -21,3 +21,5 @@ GitHub Actions runs a `check` job on every push. It scans the repository with gi
 Dark mode is implemented with a header toggle, persisted light/dark preference, centralized theme tokens, and theme-aware Dashboard and Pipeline surfaces. The 1440x900 light and dark screenshots for Dashboard and Pipeline are in `docs/changes/dark-mode/`.
 
 The responsive layout now reflows the header and Dashboard at laptop, tablet, and narrow widths, while tables and the Pipeline use contained horizontal scrolling.
+
+Final Playwright verification at 1440x900 captured Dashboard and Pipeline screenshots in both light and dark mode under `docs/changes/dark-mode/`. Responsive browser checks also pass at laptop, tablet, and phone widths with no page-level horizontal overflow or console errors.
