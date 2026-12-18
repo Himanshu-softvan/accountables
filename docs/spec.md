@@ -10,10 +10,10 @@ A small business may currently track customers and sales across spreadsheets, in
 
 - One salesperson uses Accountable on their own computer.
 - The app runs locally on Mac, Linux, or Windows.
-- It has a light-mode, laptop-and-desktop interface. It is designed for 1440x900 and supports 1280x800.
+- It has a light-mode and dark-mode laptop-and-desktop interface. It is designed for 1440x900 and supports 1280x800.
 - The runtime is offline and stores data in a SQLite database file inside the project next to the backend.
 - Setup is documented in `docs/STATUS.md`.
-- No sign-in, multiple users, remote access, dark mode, mobile layout, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
+- No sign-in, multiple users, remote access, device theme following, mobile layout, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
 
 ### Navigation
 
@@ -26,6 +26,8 @@ The application has five sections:
 - Pipeline
 
 Dashboard is the landing route. Horizontal navigation remains visible at desktop widths. Record names link to their detail pages.
+
+A theme toggle appears beside the avatar in the header on every page. Light is the default. Selecting Dark or Light updates the full application and persists the choice locally, so it remains selected after a reload or restart.
 
 ## Records
 
@@ -261,7 +263,7 @@ Organizations default to name ascending. Contacts default to name ascending. Dea
 
 ## Look and brand
 
-The product is in light mode only.
+The product supports light and dark modes. Light mode is the default and remains visually unchanged apart from the theme toggle.
 
 ### Fonts
 
@@ -273,9 +275,13 @@ Fonts are bundled and served locally through Fontsource packages.
 
 ### Colors
 
-- Page background: `#F0F4F5`
-- White panels and cards
-- Ink: `#073B4C`
+- Theme colors are defined centrally as design tokens. Components and charts must consume tokens rather than scattered local overrides.
+- Light page background: `#F0F4F5`
+- Dark page background: `#04232E`
+- Light panels and cards: white
+- Dark panels and cards: black
+- Light-mode ink: `#073B4C`
+- Dark-mode ink: Sea Mist `#CDD8DB`
 - Sea Green: `#06D6A0`
 - Marigold: `#FFC145`
 - Coral: `#F78C6B`
@@ -285,6 +291,8 @@ Fonts are bundled and served locally through Fontsource packages.
 Sea Green, Marigold, and Coral are used for adjacent series or stages. Cerulean and Raspberry follow when more colors are needed. Small text and controls use contrast-safe brand shades.
 
 Panels are rounded with no outline. Do not use edge borders or excessive gradients.
+
+Dark mode must use contrast-safe text and control colors across the navigation, tables, forms, dialogs, messages, charts, cards, and all other surfaces. The theme switch may not introduce any mode-specific text contrast below the existing light-mode standard.
 
 Use plain business English, short labels, and whole-dollar USD formatting.
 
@@ -296,6 +304,8 @@ Use plain business English, short labels, and whole-dollar USD formatting.
 - TypeScript
 - Vite
 - Vitest
+- Theme tokens in a single shared location
+- Local persisted theme preference
 - Mature libraries for tables, charts, and drag-and-drop behavior
 - Local Fontsource assets
 
@@ -349,4 +359,6 @@ Every won deal has a Customer main contact.
 11. `npm run seed` restores sample data.
 12. Every screen follows the brand at 1440x900 and 1280x800.
 13. A real-browser walkthrough completes all main actions with no console errors.
-14. Backend, frontend, and end-to-end tests pass through `npm test`.
+14. Backend, frontend, and end-to-end tests pass through `npm run check`.
+15. The theme toggle is available beside the avatar on every page, changes the full application immediately, and remains selected after reload.
+16. Dark mode screenshots of the Dashboard and Pipeline and light-mode screenshots of the same pages are saved at 1440x900 for visual verification.
