@@ -1,13 +1,26 @@
 from datetime import date, datetime, timedelta
 from random import Random
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.engine import Engine
 
 from .db import activities, contacts, create_database, deals, organizations, stage_changes
 
 STAGES = ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
 PROBABILITY = {"New": 10, "Qualified": 25, "Proposal": 50, "Negotiation": 75, "Won": 100, "Lost": 0}
+
+
+def seed_if_empty(engine: Engine) -> bool:
+    """Seed a new database without replacing data in a partially populated one."""
+    tables = (organizations, contacts, deals, activities, stage_changes)
+    with engine.begin() as connection:
+        has_records = any(
+            connection.execute(select(func.count()).select_from(table)).scalar_one() > 0 for table in tables
+        )
+    if has_records:
+        return False
+    reset_database(engine)
+    return True
 
 
 def reset_database(engine: Engine | None = None):

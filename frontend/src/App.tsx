@@ -548,15 +548,32 @@ function RecordTable({
   );
   const [editing, setEditing] = useState<RecordDraft | null>(null);
   const [confirm, setConfirm] = useState<RecordDraft | null>(null);
+  const [error, setError] = useState("");
   const load = useCallback(() => {
     if (kind === "contacts") {
       return api<ContactsResponse>(
         `/contacts?search=${encodeURIComponent(search)}&status=${status}`,
-      ).then((v) => setRows(v.rows.map((row) => row as unknown as TableRow)));
+      )
+        .then((v) => {
+          setRows(v.rows.map((row) => row as unknown as TableRow));
+          setError("");
+        })
+        .catch((reason: unknown) =>
+          setError(
+            reason instanceof Error ? reason.message : "Please try again.",
+          ),
+        );
     }
-    return api<TableRow[]>(
-      `/${kind}?search=${encodeURIComponent(search)}`,
-    ).then(setRows);
+    return api<TableRow[]>(`/${kind}?search=${encodeURIComponent(search)}`)
+      .then((loadedRows) => {
+        setRows(loadedRows);
+        setError("");
+      })
+      .catch((reason: unknown) =>
+        setError(
+          reason instanceof Error ? reason.message : "Please try again.",
+        ),
+      );
   }, [kind, search, status]);
   useEffect(() => {
     load();
@@ -635,6 +652,12 @@ function RecordTable({
           </div>
         )}
       </div>
+      {error && (
+        <div role="alert">
+          {kind[0].toUpperCase() + kind.slice(1)} could not load: {error}{" "}
+          <button onClick={load}>Retry</button>
+        </div>
+      )}
       <div className="table-wrap">
         <table>
           <thead>
@@ -912,6 +935,25 @@ function RecordForm({
   );
 }
 
+function LoadState({
+  error,
+  message,
+  loading,
+  onRetry,
+}: {
+  error: string;
+  message: string;
+  loading: string;
+  onRetry: () => void;
+}) {
+  if (!error) return <div className="loading">{loading}</div>;
+  return (
+    <div role="alert">
+      {message}: {error} <button onClick={onRetry}>Retry</button>
+    </div>
+  );
+}
+
 function Detail({
   kind,
   id,
@@ -920,17 +962,34 @@ function Detail({
   id: number;
 }) {
   const [row, setRow] = useState<DetailRecord | null>(null);
+  const [error, setError] = useState("");
   const [activityOpen, setActivityOpen] = useState(false);
   const [editingActivity, setEditingActivity] =
     useState<ActivityTimeline | null>(null);
-  const load = useCallback(
-    () => api<DetailRecord>(`/${kind}/${id}`).then(setRow),
-    [kind, id],
-  );
+  const load = useCallback(() => {
+    return api<DetailRecord>(`/${kind}/${id}`)
+      .then((loadedRow) => {
+        setRow(loadedRow);
+        setError("");
+      })
+      .catch((reason: unknown) =>
+        setError(
+          reason instanceof Error ? reason.message : "Please try again.",
+        ),
+      );
+  }, [kind, id]);
   useEffect(() => {
     load();
   }, [load]);
-  if (!row) return <div className="loading">Loading record...</div>;
+  if (!row)
+    return (
+      <LoadState
+        error={error}
+        message="Record could not load"
+        loading="Loading record..."
+        onRetry={load}
+      />
+    );
   const title = kind === "organizations" ? row.name : row.name;
   return (
     <section className="detail">
@@ -1173,12 +1232,21 @@ function ActivityForm({
 
 function Pipeline() {
   const [data, setData] = useState<PipelineData | null>(null);
+  const [error, setError] = useState("");
   const [dragging, setDragging] = useState<number | null>(null);
   const [addStage, setAddStage] = useState<string | null>(null);
-  const load = useCallback(
-    () => api<PipelineData>("/pipeline").then(setData),
-    [],
-  );
+  const load = useCallback(() => {
+    return api<PipelineData>("/pipeline")
+      .then((loadedData) => {
+        setData(loadedData);
+        setError("");
+      })
+      .catch((reason: unknown) =>
+        setError(
+          reason instanceof Error ? reason.message : "Please try again.",
+        ),
+      );
+  }, []);
   useEffect(() => {
     load();
   }, [load]);
@@ -1192,7 +1260,15 @@ function Pipeline() {
     setDragging(null);
     load();
   };
-  if (!data) return <div className="loading">Loading pipeline...</div>;
+  if (!data)
+    return (
+      <LoadState
+        error={error}
+        message="Pipeline could not load"
+        loading="Loading pipeline..."
+        onRetry={load}
+      />
+    );
   return (
     <section>
       <div className="page-head">

@@ -1,7 +1,8 @@
 from datetime import date
 
-from app.main import app, engine
-from app.seed import reset_database
+from app.db import contacts, deals, organizations
+from app.main import app, engine, frontend_file
+from app.seed import reset_database, seed_if_empty
 from fastapi.testclient import TestClient
 
 
@@ -18,6 +19,36 @@ def test_seed_has_expected_counts():
     assert len(client.get("/api/organizations").json()) == 6
     assert client.get("/api/contacts").json()["counts"] == {"Lead": 10, "Qualified": 10, "Customer": 10}
     assert len(client.get("/api/deals").json()) == 72
+
+
+def test_startup_seed_preserves_records_when_organizations_are_empty():
+    with engine.begin() as connection:
+        connection.execute(organizations.delete())
+        remaining_contacts = connection.execute(contacts.select()).all()
+        remaining_deals = connection.execute(deals.select()).all()
+
+    assert remaining_contacts
+    assert remaining_deals
+    assert seed_if_empty(engine) is False
+    with engine.begin() as connection:
+        assert connection.execute(organizations.select()).all() == []
+        assert len(connection.execute(contacts.select()).all()) == len(remaining_contacts)
+        assert len(connection.execute(deals.select()).all()) == len(remaining_deals)
+
+
+def test_frontend_file_stays_inside_distribution_directory(tmp_path, monkeypatch):
+    import app.main as main
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("app")
+    (dist / "asset.js").write_text("asset")
+    secret = tmp_path / "secret.txt"
+    secret.write_text("secret")
+    monkeypatch.setattr(main, "frontend_dist", dist)
+
+    assert frontend_file("asset.js") == dist / "asset.js"
+    assert frontend_file("../secret.txt") == dist / "index.html"
 
 
 def test_crud_and_stage_change():

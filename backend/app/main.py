@@ -14,12 +14,10 @@ from .auth import authenticated_email
 from .config import get_settings
 from .db import activities, contacts, create_database, deals, organizations, stage_changes
 from .search import search_records
-from .seed import reset_database
+from .seed import seed_if_empty
 
 engine = create_database()
-with engine.begin() as connection:
-    if connection.execute(select(func.count()).select_from(organizations)).scalar_one() == 0:
-        reset_database(engine)
+seed_if_empty(engine)
 
 app = FastAPI(title="Accountable")
 app.add_middleware(
@@ -709,10 +707,21 @@ def dashboard(period: str = "quarter", follow_up_period: str = "week"):
 
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def frontend_file(path: str) -> Path:
+    root = frontend_dist.resolve()
+    candidate = (root / path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return root / "index.html"
+    return candidate if candidate.is_file() else root / "index.html"
+
+
 if frontend_dist.is_dir():
     app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def frontend(path: str):
-        requested = frontend_dist / path
-        return FileResponse(requested if requested.is_file() else frontend_dist / "index.html")
+        return FileResponse(frontend_file(path))

@@ -225,6 +225,48 @@ describe("Accountable", () => {
     );
   });
 
+  it("shows and retries record table failures", async () => {
+    window.location.hash = "organizations";
+    mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Organizations could not load: Database unavailable",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Organizations" }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows and retries detail failures", async () => {
+    window.location.hash = "organizations/1";
+    mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Record could not load: Database unavailable",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByRole("heading", { name: "Northwind" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows and retries pipeline failures", async () => {
+    window.location.hash = "pipeline";
+    mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Pipeline could not load: Database unavailable",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByRole("heading", { name: "Pipeline" }),
+    ).toBeInTheDocument();
+  });
+
   it("requires sign-in and opens the workspace after authentication", async () => {
     localStorage.removeItem("accountable-session");
     render(<App />);
