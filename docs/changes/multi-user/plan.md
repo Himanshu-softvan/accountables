@@ -8,7 +8,7 @@ Each part has exclusive ownership of its listed files. The API and app integrati
 
 - `backend/app/db.py` — Postgres connection support and attribution columns for Organizations, Contacts, Deals, and Activities while preserving SQLite test support.
 - `backend/app/auth.py` — new Supabase token verification and authenticated user identity.
-- `backend/app/config.py` — new environment-backed settings for `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`.
+- `backend/app/config.py` — new environment-backed settings for `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, plus the optional server-only `SUPABASE_JWT_SECRET` for HS256 tokens.
 - `backend/app/migrations/` — new versioned schema migrations, run at service startup.
 - `backend/app/seed.py` — keep initial sample data available for the new database.
 - `backend/tests/conftest.py` — isolated SQLite fixtures and fake authenticated identities.
@@ -57,6 +57,7 @@ The implementation adds `psycopg[binary]` for PostgreSQL connectivity, `PyJWT[cr
 3. Add the sign-in screen and session-aware API client. Create the shared header shell with a stable place for the later search and menu components. Keep the browser limited to the publishable key.
 4. Add the Render free-plan service configuration so FastAPI serves the built frontend and API and runs migrations at startup. Configure secrets only in Render or local `.env`.
 5. Make unit and end-to-end test authentication deterministic with fake identities. Confirm tests do not connect to Supabase and CI needs no Supabase secrets.
+6. Enable row-level security on every application table in the exposed `public` schema, including `schema_migrations`, and cover the migration in backend tests.
 
 ### Phase 2: search
 

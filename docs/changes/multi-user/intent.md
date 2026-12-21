@@ -13,7 +13,8 @@ A small team shares one Accountable on the web. Everyone signs in and works on t
 - The data lives in Postgres on Supabase, still through SQLAlchemy Core. The tests keep their own SQLite databases.
 - Sign-in uses Supabase Auth with an email and password. The browser holds only the publishable key. The backend checks the token on every request and takes the user from it (the email from the JWT), never from the request.
 - There's no sign-up page. People are added in Supabase's dashboard.
-- The settings live in .env as DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.
+- The settings live in `.env` as `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`. `SUPABASE_JWT_SECRET` is an optional backend-only setting for local HS256 token verification.
+- Startup migrations enable row-level security on all application tables in the exposed `public` schema, including `schema_migrations`.
 - Each organization, contact, deal and activity records who added it and who last changed it (using the user's email).
 - The end-to-end tests and ui-check sign in without anyone's real password and never touch Supabase. CI needs no secrets.
 - Search ignores case and works the same on SQLite and Postgres (backend SQL that uses ILIKE on Postgres and LOWER/LIKE on SQLite).

@@ -6,7 +6,7 @@ Concept 2 - Forecast has been selected as the implementation reference and recor
 
 The MVP build plan is archived in [docs/changes/mvp/plan.md](changes/mvp/plan.md).
 
-The MVP implementation is complete: the React/Vite frontend, FastAPI/SQLite backend, sample seed, CRUD surfaces, Dashboard, timelines, and Pipeline have been added. Run `npm run dev` for local development and `npm test` for all tests. The final `npm test` run passes: 7 backend pytest tests, 1 frontend Vitest test, and 2 Playwright end-to-end tests.
+The MVP implementation established the React/Vite frontend, FastAPI backend, sample seed, CRUD surfaces, Dashboard, timelines, and Pipeline. Run `npm run dev` for local development; use `npm run check` and `npm test` for current verification.
 
 The Concept 2 mockup visual check was completed at 1440x900. The Dashboard and Pipeline screenshots are in `docs/mockups/accountable-dashboard-current.png` and `docs/mockups/accountable-pipeline-current.png`. The Dashboard period control and closed-stage Pipeline counts were corrected during the check.
 
@@ -20,7 +20,7 @@ Lefthook is installed and runs a pre-commit staged-format, lint, type, and gitle
 
 GitHub Actions runs a `check` job on every push. It scans the repository with gitleaks before setup, installs Node and uv, and runs `npm run check:quick`; it does not run Playwright end-to-end tests or upload a browser report.
 
-Dark mode is implemented with a header toggle, persisted light/dark preference, centralized theme tokens, and theme-aware Dashboard and Pipeline surfaces. The 1440x900 light and dark screenshots for Dashboard and Pipeline are in `docs/changes/dark-mode/`.
+Light, Dark, and System themes are selected from the initials menu, persist across reloads, and follow the device preference in System mode. The 1440x900 light and dark screenshots for Dashboard and Pipeline are in `docs/changes/dark-mode/`.
 
 The responsive layout now reflows the header and Dashboard at laptop, tablet, and narrow widths, while tables and the Pipeline use contained horizontal scrolling.
 
@@ -31,3 +31,5 @@ Project subagents `reviewer` and `ui-check` are available in `.github/agents/` f
 Multi-user access is implemented with Supabase email-and-password sign-in, API token verification, server-derived record attribution, PostgreSQL support, versioned startup migrations, and a Render single-service configuration. Signed-in users can search organizations, contacts, and deals from the shared header. The initials menu provides Light, Dark, System, and sign-out. Unit and browser tests use a deterministic fake session and isolated SQLite; no Supabase credentials are needed by CI.
 
 Legacy HS256 Supabase sessions can be verified locally by configuring the server-only `SUPABASE_JWT_SECRET`, avoiding an Auth API network call for each request. Without that setting, HS256 verification needs outbound HTTPS access to Supabase Auth.
+
+Startup migrations enable row-level security on all application tables in the exposed `public` schema, including `schema_migrations`; backend tests verify the migration statements.

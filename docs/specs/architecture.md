@@ -22,7 +22,9 @@
 - JSON API
 - pytest
 
-The backend verifies the Supabase token on every API request and derives the acting user from its verified email claim. Asymmetric tokens use Supabase's JWKS; legacy HS256 tokens are checked through Supabase Auth's user endpoint. Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`. The browser receives only the publishable key.
+The backend verifies the Supabase token on every API request and derives the acting user from its verified email claim. Asymmetric tokens use Supabase's JWKS; legacy HS256 tokens use Supabase Auth's user endpoint unless the server-only `SUPABASE_JWT_SECRET` is configured for local verification. Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`; `SUPABASE_JWT_SECRET` is optional. The browser receives only the publishable key.
+
+Startup migrations enable row-level security on every application table in the exposed `public` schema, including `schema_migrations`. The FastAPI service uses its server-side database connection, and API requests are authenticated at the middleware layer.
 
 Case-insensitive search behaves the same on SQLite and Postgres: the backend uses `ILIKE` on Postgres and `LOWER`/`LIKE` on SQLite.
 

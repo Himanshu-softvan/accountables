@@ -7,7 +7,7 @@
 - It has a responsive light-mode and dark-mode interface for laptop, tablet and phone widths. It is designed for 1440x900 and supports 1280x800 and smaller contained layouts.
 - Production data is stored in Postgres on Supabase. Automated tests use isolated SQLite databases and run without connecting to Supabase.
 - The app is deployed to Render's free plan as one web service. FastAPI serves the built frontend and API, runs migrations at startup, and is available at its `onrender.com` address.
-- Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, configured in `.env` for local use and in Render for deployment.
+- Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`, configured in `.env` for local use and in Render for deployment. `SUPABASE_JWT_SECRET` is an optional backend-only setting for locally verifying legacy HS256 tokens.
 - No roles or permissions, migration of data from the former local SQLite database, Google sign-in, magic links, password reset, integrations, AI features, custom fields, tags, imports, exports, or currencies other than USD are included.
 
 ### Navigation
