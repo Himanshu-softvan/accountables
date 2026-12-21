@@ -220,7 +220,7 @@ describe("Accountable", () => {
   it("shows API failures instead of staying on a loading screen", async () => {
     mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect((await screen.findByRole("alert")).textContent).toContain(
       "Dashboard could not load: Database unavailable",
     );
   });
@@ -229,50 +229,48 @@ describe("Accountable", () => {
     window.location.hash = "organizations";
     mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect((await screen.findByRole("alert")).textContent).toContain(
       "Organizations could not load: Database unavailable",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Organizations" }),
-      ).toBeInTheDocument(),
+      ).toBeTruthy(),
     );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeTruthy();
   });
 
   it("shows and retries detail failures", async () => {
     window.location.hash = "organizations/1";
     mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect((await screen.findByRole("alert")).textContent).toContain(
       "Record could not load: Database unavailable",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(
       await screen.findByRole("heading", { name: "Northwind" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
   });
 
   it("shows and retries pipeline failures", async () => {
     window.location.hash = "pipeline";
     mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect((await screen.findByRole("alert")).textContent).toContain(
       "Pipeline could not load: Database unavailable",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(
       await screen.findByRole("heading", { name: "Pipeline" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
   });
 
   it("requires sign-in and opens the workspace after authentication", async () => {
     localStorage.removeItem("accountable-session");
     render(<App />);
-    expect(
-      screen.getByRole("heading", { name: "Welcome back" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "maya@example.com" },
     });
@@ -280,9 +278,7 @@ describe("Accountable", () => {
       target: { value: "secret" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(
-      await screen.findByText("Revenue won this quarter"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Revenue won this quarter")).toBeTruthy();
     localStorage.setItem(
       "accountable-session",
       JSON.stringify({
@@ -294,11 +290,9 @@ describe("Accountable", () => {
 
   it("renders Dashboard navigation and primary figures", async () => {
     render(<App />);
-    expect(
-      await screen.findByText("Revenue won this quarter"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Active pipeline")).toBeInTheDocument();
-    expect(screen.getByText("Open funnel")).toBeInTheDocument();
+    expect(await screen.findByText("Revenue won this quarter")).toBeTruthy();
+    expect(screen.getByText("Active pipeline")).toBeTruthy();
+    expect(screen.getByText("Open funnel")).toBeTruthy();
   });
 
   it("navigates organization table and creates a record", async () => {
@@ -306,7 +300,7 @@ describe("Accountable", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Organizations" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("Search organizations"), {
       target: { value: "north" },
     });
@@ -323,7 +317,7 @@ describe("Accountable", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Contacts" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Customer" }));
     fireEvent.change(screen.getByPlaceholderText("Search contacts"), {
       target: { value: "maya" },
@@ -333,9 +327,7 @@ describe("Accountable", () => {
   it("renders deals table and its default close-date sort", async () => {
     setRoute("deals");
     render(<App />);
-    expect(
-      await screen.findByRole("heading", { name: "Deals" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Deals" })).toBeTruthy();
     fireEvent.click(screen.getByRole("columnheader", { name: /Close date/ }));
   });
 
@@ -344,13 +336,13 @@ describe("Accountable", () => {
     const view = render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Northwind" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     view.unmount();
     setRoute("contacts/1");
     const contacts = render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Maya Chen" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Log activity" }));
     fireEvent.change(screen.getByLabelText("Description"), {
       target: { value: "Call back" },
@@ -362,7 +354,7 @@ describe("Accountable", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Northwind Renewal" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
   });
 
   it("renders pipeline and opens a staged deal form", async () => {
@@ -370,11 +362,11 @@ describe("Accountable", () => {
     render(<App />);
     expect(
       await screen.findByRole("heading", { name: "Pipeline" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "+ Add deal" })[0]);
     expect(
       await screen.findByRole("heading", { name: "New deal in New" }),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
   });
 
   it("switches dashboard period and completes a follow-up", async () => {

@@ -13,9 +13,7 @@ describe("UserMenu", () => {
         name: "User menu for maya.chen@example.com",
       }),
     );
-    expect(
-      screen.getByRole("menuitemradio", { name: "System" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "System" })).toBeTruthy();
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(setMode).toHaveBeenCalledWith("dark");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));

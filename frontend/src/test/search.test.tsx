@@ -17,21 +17,16 @@ describe("SearchBox", () => {
       target: { value: "ced" },
     });
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: "Cedar Works" })).toHaveAttribute(
-        "href",
-        "#organizations/1",
-      ),
+      expect(
+        screen.getByRole("link", { name: "Cedar Works" }).getAttribute("href"),
+      ).toBe("#organizations/1"),
     );
+    expect(screen.getByRole("heading", { name: "Contacts" })).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Contacts" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Cedar Jones" })).toHaveAttribute(
-      "href",
-      "#contacts/2",
-    );
-    expect(screen.getByRole("link", { name: "Cedar Renewal" })).toHaveAttribute(
-      "href",
-      "#deals/3",
-    );
+      screen.getByRole("link", { name: "Cedar Jones" }).getAttribute("href"),
+    ).toBe("#contacts/2");
+    expect(
+      screen.getByRole("link", { name: "Cedar Renewal" }).getAttribute("href"),
+    ).toBe("#deals/3");
   });
 });

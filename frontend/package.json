@@ -12,11 +12,11 @@
     "@fontsource/instrument-serif": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
     "@vitejs/plugin-react": "^4.4.1",
-    "vite": "^6.1.0",
-    "typescript": "~5.7.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "recharts": "^2.15.1"
+    "recharts": "^2.15.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.1.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
@@ -24,6 +24,6 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "jsdom": "^26.0.0",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.2"
   }
 }
