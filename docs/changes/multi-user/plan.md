@@ -16,6 +16,8 @@ Each part has exclusive ownership of its listed files. The API and app integrati
 - `backend/tests/test_api.py` — API access control and created/updated attribution tests.
 - `pyproject.toml`, `uv.lock` — only if a Postgres driver or other necessary backend dependency is required; justify any addition.
 
+The implementation adds `psycopg[binary]` for PostgreSQL connectivity, `PyJWT[crypto]` for verifying Supabase JWT signatures against its JWKS endpoint, and `python-dotenv` to load the specified local `.env` settings. These are backend runtime requirements; no browser dependencies are needed.
+
 ### Sign-in, app shell, and API assembly (single integration owner across all phases)
 
 - `backend/app/main.py` — assemble the auth, search, and existing API routes; serve the built frontend and run migrations at startup.

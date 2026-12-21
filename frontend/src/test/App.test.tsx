@@ -217,6 +217,39 @@ beforeEach(() => {
 });
 
 describe("Accountable", () => {
+  it("shows API failures instead of staying on a loading screen", async () => {
+    mockApi.mockRejectedValueOnce(new Error("Database unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Dashboard could not load: Database unavailable",
+    );
+  });
+
+  it("requires sign-in and opens the workspace after authentication", async () => {
+    localStorage.removeItem("accountable-session");
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { name: "Welcome back" }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "maya@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByText("Revenue won this quarter"),
+    ).toBeInTheDocument();
+    localStorage.setItem(
+      "accountable-session",
+      JSON.stringify({
+        access_token: "test-session",
+        user: { email: "test@example.com" },
+      }),
+    );
+  });
+
   it("renders Dashboard navigation and primary figures", async () => {
     render(<App />);
     expect(
@@ -426,17 +459,16 @@ describe("Accountable", () => {
   });
 
   it("renders and toggles the header theme control", async () => {
-    localStorage.clear();
+    localStorage.removeItem("accountable-theme");
     setRoute("dashboard");
     render(<App />);
-    const toggle = await screen.findByRole("button", {
-      name: "Switch to dark mode",
-    });
-    fireEvent.click(toggle);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "User menu for test@example.com",
+      }),
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("accountable-theme")).toBe("dark");
-    expect(
-      screen.getByRole("button", { name: "Switch to light mode" }),
-    ).toBeInTheDocument();
   });
 });

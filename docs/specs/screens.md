@@ -1,5 +1,9 @@
 ## Screens
 
+### Shared header
+
+Signed-in pages share navigation, a partial and case-insensitive search box grouped by Organizations, Contacts, and Deals, and an initials menu. Search results link to record details. The menu offers Light, Dark, System, and Sign out. System tracks the device preference and the selected mode survives reloads. Signed-out pages show the email-and-password sign-in form.
+
 ### Dashboard
 
 The Dashboard is the landing page and provides:

@@ -27,3 +27,7 @@ The responsive layout now reflows the header and Dashboard at laptop, tablet, an
 Final Playwright verification at 1440x900 captured Dashboard and Pipeline screenshots in both light and dark mode under `docs/changes/dark-mode/`. Responsive browser checks pass at laptop, tablet, and phone widths with no page-level horizontal overflow or console errors.
 
 Project subagents `reviewer` and `ui-check` are available in `.github/agents/` for read-only branch review and Playwright UI checking.
+
+Multi-user access is implemented with Supabase email-and-password sign-in, API token verification, server-derived record attribution, PostgreSQL support, versioned startup migrations, and a Render single-service configuration. Signed-in users can search organizations, contacts, and deals from the shared header. The initials menu provides Light, Dark, System, and sign-out. Unit and browser tests use a deterministic fake session and isolated SQLite; no Supabase credentials are needed by CI.
+
+Legacy HS256 Supabase sessions can be verified locally by configuring the server-only `SUPABASE_JWT_SECRET`, avoiding an Auth API network call for each request. Without that setting, HS256 verification needs outbound HTTPS access to Supabase Auth.

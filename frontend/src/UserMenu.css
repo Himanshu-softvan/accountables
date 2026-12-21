@@ -1,0 +1,48 @@
+.user-menu {
+  position: relative;
+}
+.user-menu-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 210px;
+  padding: 8px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(7, 59, 76, 0.18);
+}
+.user-menu-panel button {
+  width: 100%;
+  padding: 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.user-menu-panel button:hover,
+.user-menu-panel button[aria-checked="true"] {
+  background: var(--surface-hover);
+}
+.user-email {
+  overflow: hidden;
+  margin: 5px 8px 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-label {
+  display: block;
+  margin: 0 8px 4px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.user-menu-panel .sign-out {
+  margin-top: 7px;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+  padding-top: 13px;
+}

@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Email").fill("maya@example.com");
+  await page.getByLabel("Password").fill("test-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Revenue won this quarter")).toBeVisible();
+});
+
 test("loads dashboard and main sections", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Revenue won this quarter")).toBeVisible();
@@ -39,13 +47,19 @@ test("toggles theme and remembers it after reload", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
 
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page
+    .getByRole("button", { name: "User menu for maya@example.com" })
+    .click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page
+    .getByRole("button", { name: "User menu for maya@example.com" })
+    .click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
   await page.reload();
@@ -58,7 +72,7 @@ test("dashboard and pipeline remain contained at tablet widths", async ({
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto("/#dashboard");
   await expect(
-    page.getByRole("button", { name: "Switch to dark mode" }),
+    page.getByRole("button", { name: "User menu for maya@example.com" }),
   ).toBeVisible();
   const dashboardOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
@@ -79,7 +93,7 @@ test("dashboard and navigation remain contained at narrow widths", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#dashboard");
   await expect(
-    page.getByRole("button", { name: "Switch to dark mode" }),
+    page.getByRole("button", { name: "User menu for maya@example.com" }),
   ).toBeVisible();
   const dashboardOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
@@ -91,7 +105,7 @@ test("dashboard remains contained at laptop width", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/#dashboard");
   await expect(
-    page.getByRole("button", { name: "Switch to dark mode" }),
+    page.getByRole("button", { name: "User menu for maya@example.com" }),
   ).toBeVisible();
   const dashboardOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
@@ -140,6 +154,9 @@ test("hero text keeps contrast in both themes", async ({ page }) => {
 
   await expect.poll(() => contrast()).toBeGreaterThanOrEqual(4.5);
 
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page
+    .getByRole("button", { name: "User menu for maya@example.com" })
+    .click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect.poll(() => contrast()).toBeGreaterThanOrEqual(4.5);
 });

@@ -12,7 +12,7 @@ describe("theme preference", () => {
   });
 
   it("ignores invalid saved preferences", () => {
-    localStorage.setItem(THEME_STORAGE_KEY, "system");
+    localStorage.setItem(THEME_STORAGE_KEY, "invalid");
     expect(getInitialTheme()).toBe("light");
   });
 
@@ -31,5 +31,15 @@ describe("theme preference", () => {
     applyTheme("light");
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+  });
+
+  it("persists system and follows the device preference", () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: () => ({ matches: true }),
+    });
+    applyTheme("system");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("system");
   });
 });

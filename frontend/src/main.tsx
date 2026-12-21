@@ -10,6 +10,11 @@ import App from "./App";
 import { applyTheme, getInitialTheme } from "./theme";
 
 applyTheme(getInitialTheme());
+window
+  .matchMedia("(prefers-color-scheme: dark)")
+  .addEventListener("change", () => {
+    if (getInitialTheme() === "system") applyTheme("system");
+  });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

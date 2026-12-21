@@ -28,6 +28,8 @@ organizations = Table(
     Column("notes", Text),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    Column("created_by", String),
+    Column("updated_by", String),
 )
 contacts = Table(
     "contacts",
@@ -41,6 +43,8 @@ contacts = Table(
     Column("status", String, nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    Column("created_by", String),
+    Column("updated_by", String),
 )
 deals = Table(
     "deals",
@@ -56,6 +60,8 @@ deals = Table(
     Column("position", Integer, nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    Column("created_by", String),
+    Column("updated_by", String),
 )
 activities = Table(
     "activities",
@@ -70,6 +76,8 @@ activities = Table(
     Column("done", Boolean, nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    Column("created_by", String),
+    Column("updated_by", String),
 )
 stage_changes = Table(
     "stage_changes",
@@ -86,14 +94,23 @@ def database_url() -> str:
     test_url = os.getenv("ACCOUNTABLE_TEST_DATABASE_URL")
     if test_url:
         return test_url
+    configured_url = os.getenv("DATABASE_URL")
+    if configured_url:
+        return configured_url
     return f"sqlite:///{Path(__file__).resolve().parent.parent / 'accountables.db'}"
 
 
 def create_database() -> Engine:
     url = database_url()
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url.removeprefix("postgres://")
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
     if url.startswith("sqlite"):
         engine = create_engine(url, connect_args={"check_same_thread": False})
     else:
         engine = create_engine(url)
-    metadata.create_all(engine)
+    from .migrations import migrate
+
+    migrate(engine)
     return engine

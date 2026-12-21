@@ -6,7 +6,10 @@ import React, {
   useState,
 } from "react";
 import { api } from "./api";
-import { applyTheme, getInitialTheme, type Theme } from "./theme";
+import { applyTheme, getInitialTheme, type ThemeMode } from "./theme";
+import { getSession, type Session } from "./auth";
+import AuthForm from "./AuthForm";
+import Header from "./Header";
 
 type Org = {
   id: number;
@@ -56,6 +59,7 @@ type Activity = {
   done: boolean;
   deal_id?: number;
   contact_id?: number;
+  created_by?: string;
 };
 type ActivityTimeline = Activity & {
   kind: "activity";
@@ -130,6 +134,7 @@ type DetailRecord = {
   contacts?: Contact[];
   deals?: Deal[];
   timeline?: TimelineItem[];
+  created_by?: string;
 };
 type RecordDraft = Partial<Org & Contact & Deal> & { id?: number };
 
@@ -170,70 +175,24 @@ function useRoute() {
 function Shell({
   route,
   children,
+  email,
 }: {
   route: string;
   children: React.ReactNode;
+  email: string;
 }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const toggleTheme = () => {
-    const nextTheme = theme === "light" ? "dark" : "light";
-    applyTheme(nextTheme);
-    setTheme(nextTheme);
-  };
-  const items = [
-    ["dashboard", "Dashboard"],
-    ["organizations", "Organizations"],
-    ["contacts", "Contacts"],
-    ["deals", "Deals"],
-    ["pipeline", "Pipeline"],
-  ];
+  const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialTheme);
+  useEffect(() => {
+    applyTheme(themeMode);
+  }, [themeMode]);
   return (
     <div className="shell">
-      <nav className="topbar">
-        <a className="brand" href="#dashboard">
-          <span>A</span>Accountable
-        </a>
-        <div className="nav">
-          {items.map(([key, label]) => (
-            <a
-              key={key}
-              className={route.startsWith(key) ? "active" : ""}
-              href={`#${key}`}
-            >
-              {label}
-            </a>
-          ))}
-        </div>
-        {route === "dashboard" && (
-          <select
-            className="period-picker"
-            aria-label="Dashboard period"
-            defaultValue="quarter"
-            onChange={(e) =>
-              dispatchEvent(
-                new CustomEvent("accountable-period", {
-                  detail: e.target.value,
-                }),
-              )
-            }
-          >
-            <option value="quarter">Quarter to date</option>
-            <option value="year">Year to date</option>
-            <option value="last_quarter">Last quarter</option>
-            <option value="last_year">Last year</option>
-          </select>
-        )}
-        <button
-          className="theme-toggle"
-          type="button"
-          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-          aria-pressed={theme === "dark"}
-          onClick={toggleTheme}
-        >
-          {theme === "light" ? "Moon" : "Sun"}
-        </button>
-        <div className="avatar">AM</div>
-      </nav>
+      <Header
+        route={route}
+        email={email}
+        themeMode={themeMode}
+        setThemeMode={setThemeMode}
+      />
       <main>{children}</main>
     </div>
   );
@@ -266,8 +225,21 @@ function Modal({
 function Dashboard() {
   const [period, setPeriod] = useState("quarter");
   const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState("");
   const load = useCallback(
-    () => api<DashboardData>(`/dashboard?period=${period}`).then(setData),
+    () =>
+      api<DashboardData>(`/dashboard?period=${period}`)
+        .then((result) => {
+          setData(result);
+          setError("");
+        })
+        .catch((reason: unknown) =>
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "Dashboard could not load",
+          ),
+        ),
     [period],
   );
   useEffect(() => {
@@ -279,6 +251,12 @@ function Dashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  if (error)
+    return (
+      <div className="loading" role="alert">
+        Dashboard could not load: {error}
+      </div>
+    );
   if (!data) return <div className="loading">Loading dashboard...</div>;
   return (
     <>
@@ -601,6 +579,7 @@ function RecordTable({
           ["website", "Website"],
           ["open_deal_count", "Open deals"],
           ["open_value", "Open value"],
+          ["created_by", "Added by"],
         ]
       : kind === "contacts"
         ? [
@@ -610,6 +589,7 @@ function RecordTable({
             ["job_title", "Job title"],
             ["email", "Email"],
             ["phone", "Phone"],
+            ["created_by", "Added by"],
           ]
         : [
             ["name", "Name"],
@@ -619,6 +599,7 @@ function RecordTable({
             ["value", "Value"],
             ["probability", "Probability"],
             ["close_date", "Close date"],
+            ["created_by", "Added by"],
           ];
   return (
     <section>
@@ -1007,6 +988,7 @@ function Detail({
               <Info label="Close date" value={row.close_date} />
             </>
           )}
+          <Info label="Added by" value={row.created_by} />
         </article>
         {kind !== "organizations" && (
           <article className="panel timeline">
@@ -1036,6 +1018,9 @@ function Detail({
                       ? item.happened_at
                       : item.changed_at}
                   </small>
+                  {item.kind === "activity" && item.created_by && (
+                    <small>Added by {item.created_by}</small>
+                  )}
                   {item.kind === "activity" && (
                     <div className="timeline-actions">
                       <button onClick={() => setEditingActivity(item)}>
@@ -1385,7 +1370,14 @@ function PipelineDealForm({
 }
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(getSession);
   const route = useRoute();
+  useEffect(() => {
+    const refresh = () => setSession(getSession());
+    addEventListener("accountable-session-changed", refresh);
+    return () => removeEventListener("accountable-session-changed", refresh);
+  }, []);
+  if (!session) return <AuthForm onSignedIn={() => setSession(getSession())} />;
   let content;
   if (route === "dashboard") content = <Dashboard />;
   else if (route === "organizations")
@@ -1399,5 +1391,9 @@ export default function App() {
       content = <Detail kind={kind} id={Number(id)} />;
     else content = <Dashboard />;
   }
-  return <Shell route={route}>{content}</Shell>;
+  return (
+    <Shell route={route} email={session.user.email}>
+      {content}
+    </Shell>
+  );
 }

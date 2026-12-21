@@ -862,7 +862,7 @@ main {
   }
   .topbar {
     display: grid;
-    grid-template-columns: minmax(100px, 1fr) auto auto auto;
+    grid-template-columns: minmax(100px, 1fr) auto auto;
     gap: 8px;
   }
   .brand {
@@ -880,16 +880,15 @@ main {
     padding: 8px;
     font-size: 11px;
   }
-  .theme-toggle {
-    order: 3;
-    margin-left: auto;
-    min-width: 48px;
-    padding: 8px;
-    font-size: 11px;
-  }
   .avatar {
-    order: 4;
+    order: 3;
     margin-left: 0;
+  }
+  .global-search {
+    order: 4;
+    grid-column: 1 / -1;
+    max-width: none;
+    width: 100%;
   }
   .nav {
     order: 5;

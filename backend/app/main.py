@@ -1,12 +1,19 @@
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
+from starlette.concurrency import run_in_threadpool
 
+from .auth import authenticated_email
+from .config import get_settings
 from .db import activities, contacts, create_database, deals, organizations, stage_changes
+from .search import search_records
 from .seed import reset_database
 
 engine = create_database()
@@ -21,6 +28,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/auth/config")
+def auth_config():
+    settings = get_settings()
+    return {"url": settings.supabase_url, "publishable_key": settings.supabase_publishable_key}
+
+
+@app.get("/api/search")
+def search(term: str = Query(default="", max_length=100)):
+    with engine.begin() as connection:
+        return search_records(connection, term)
+
+
+@app.middleware("http")
+async def authenticate_api(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.url.path != "/api/auth/config":
+        try:
+            request.state.actor = await run_in_threadpool(authenticated_email, request.headers.get("authorization"))
+        except HTTPException as error:
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+    return await call_next(request)
+
 
 STAGES = ("New", "Qualified", "Proposal", "Negotiation", "Won", "Lost")
 PROBABILITY = {"New": 10, "Qualified": 25, "Proposal": 50, "Negotiation": 75, "Won": 100, "Lost": 0}
@@ -104,19 +136,19 @@ def list_organizations(search: str = ""):
 
 
 @app.post("/api/organizations")
-def create_organization(payload: OrganizationIn):
+def create_organization(payload: OrganizationIn, request: Request):
     data = payload.model_dump()
-    data.update(created_at=now(), updated_at=now())
+    data.update(created_at=now(), updated_at=now(), created_by=request.state.actor, updated_by=request.state.actor)
     with engine.begin() as c:
         rid = c.execute(organizations.insert().values(**data).returning(organizations.c.id)).scalar_one()
     return require_row(organizations, rid)
 
 
 @app.put("/api/organizations/{record_id}")
-def update_organization(record_id: int, payload: OrganizationIn):
+def update_organization(record_id: int, payload: OrganizationIn, request: Request):
     require_row(organizations, record_id)
     data = payload.model_dump()
-    data["updated_at"] = now()
+    data.update(updated_at=now(), updated_by=request.state.actor)
     with engine.begin() as c:
         c.execute(update(organizations).where(organizations.c.id == record_id).values(**data))
     return require_row(organizations, record_id)
@@ -160,19 +192,19 @@ def list_contacts(search: str = "", status: str = "All"):
 
 
 @app.post("/api/contacts")
-def create_contact(payload: ContactIn):
+def create_contact(payload: ContactIn, request: Request):
     data = payload.model_dump()
-    data.update(created_at=now(), updated_at=now())
+    data.update(created_at=now(), updated_at=now(), created_by=request.state.actor, updated_by=request.state.actor)
     with engine.begin() as c:
         rid = c.execute(contacts.insert().values(**data).returning(contacts.c.id)).scalar_one()
     return require_row(contacts, rid)
 
 
 @app.put("/api/contacts/{record_id}")
-def update_contact(record_id: int, payload: ContactIn):
+def update_contact(record_id: int, payload: ContactIn, request: Request):
     require_row(contacts, record_id)
     data = payload.model_dump()
-    data["updated_at"] = now()
+    data.update(updated_at=now(), updated_by=request.state.actor)
     with engine.begin() as c:
         c.execute(update(contacts).where(contacts.c.id == record_id).values(**data))
     return require_row(contacts, record_id)
@@ -256,7 +288,7 @@ def list_deals(search: str = ""):
     return rows
 
 
-def apply_stage_change(c, deal_id, old_stage, new_stage):
+def apply_stage_change(c, deal_id, old_stage, new_stage, actor):
     if old_stage == new_stage:
         return
     previous_close = c.execute(select(deals.c.close_date).where(deals.c.id == deal_id)).scalar_one_or_none()
@@ -272,6 +304,7 @@ def apply_stage_change(c, deal_id, old_stage, new_stage):
             probability=PROBABILITY[new_stage],
             close_date=close_date,
             updated_at=now(),
+            updated_by=actor,
         )
     )
     c.execute(
@@ -280,30 +313,34 @@ def apply_stage_change(c, deal_id, old_stage, new_stage):
     if new_stage == "Won":
         contact_id = c.execute(select(deals.c.main_contact_id).where(deals.c.id == deal_id)).scalar_one_or_none()
         if contact_id:
-            c.execute(update(contacts).where(contacts.c.id == contact_id).values(status="Customer", updated_at=now()))
+            c.execute(
+                update(contacts)
+                .where(contacts.c.id == contact_id)
+                .values(status="Customer", updated_at=now(), updated_by=actor)
+            )
 
 
 @app.post("/api/deals")
-def create_deal(payload: DealIn):
+def create_deal(payload: DealIn, request: Request):
     data = payload.model_dump()
     stage = data["stage"]
     data["probability"] = data["probability"] if data["probability"] is not None else PROBABILITY[stage]
     data["close_date"] = data["close_date"] or (date.today() if stage in ("Won", "Lost") else None)
     data["position"] = data["position"] if data["position"] is not None else 999
-    data.update(created_at=now(), updated_at=now())
+    data.update(created_at=now(), updated_at=now(), created_by=request.state.actor, updated_by=request.state.actor)
     with engine.begin() as c:
         rid = c.execute(deals.insert().values(**data).returning(deals.c.id)).scalar_one()
         if stage == "Won" and data["main_contact_id"]:
             c.execute(
                 update(contacts)
                 .where(contacts.c.id == data["main_contact_id"])
-                .values(status="Customer", updated_at=now())
+                .values(status="Customer", updated_at=now(), updated_by=request.state.actor)
             )
     return require_row(deals, rid)
 
 
 @app.put("/api/deals/{record_id}")
-def update_deal(record_id: int, payload: DealIn):
+def update_deal(record_id: int, payload: DealIn, request: Request):
     old = require_row(deals, record_id)
     data = payload.model_dump()
     stage_changed = old["stage"] != data["stage"]
@@ -315,10 +352,10 @@ def update_deal(record_id: int, payload: DealIn):
             data["close_date"] = old["close_date"]
     elif data["probability"] is None:
         data["probability"] = old["probability"]
-    data["updated_at"] = now()
+    data.update(updated_at=now(), updated_by=request.state.actor)
     with engine.begin() as c:
         if stage_changed:
-            apply_stage_change(c, record_id, old["stage"], data["stage"])
+            apply_stage_change(c, record_id, old["stage"], data["stage"], request.state.actor)
         c.execute(update(deals).where(deals.c.id == record_id).values(**data))
         # apply_stage_change already set close/probability; preserve a form-supplied probability on stage change.
         if stage_changed and payload.probability is not None:
@@ -356,15 +393,17 @@ def get_deal(record_id: int):
 
 
 @app.post("/api/deals/{record_id}/move")
-def move_deal(record_id: int, stage: str = Query(...), position: int = 0):
+def move_deal(record_id: int, request: Request, stage: str = Query(...), position: int = 0):
     if stage not in STAGES:
         raise HTTPException(422, "Invalid stage")
     old = require_row(deals, record_id)
     with engine.begin() as c:
         if old["stage"] != stage:
-            apply_stage_change(c, record_id, old["stage"], stage)
+            apply_stage_change(c, record_id, old["stage"], stage, request.state.actor)
         else:
-            c.execute(update(deals).where(deals.c.id == record_id).values(updated_at=now()))
+            c.execute(
+                update(deals).where(deals.c.id == record_id).values(updated_at=now(), updated_by=request.state.actor)
+            )
 
         destination = [
             dict(r)
@@ -376,7 +415,11 @@ def move_deal(record_id: int, stage: str = Query(...), position: int = 0):
         ]
         destination.insert(max(0, min(position, len(destination))), {"id": record_id})
         for index, item in enumerate(destination):
-            c.execute(update(deals).where(deals.c.id == item["id"]).values(position=index))
+            c.execute(
+                update(deals)
+                .where(deals.c.id == item["id"])
+                .values(position=index, updated_at=now(), updated_by=request.state.actor)
+            )
 
         if old["stage"] != stage:
             source = [
@@ -388,7 +431,11 @@ def move_deal(record_id: int, stage: str = Query(...), position: int = 0):
                 ).mappings()
             ]
             for index, item in enumerate(source):
-                c.execute(update(deals).where(deals.c.id == item["id"]).values(position=index))
+                c.execute(
+                    update(deals)
+                    .where(deals.c.id == item["id"])
+                    .values(position=index, updated_at=now(), updated_by=request.state.actor)
+                )
     return require_row(deals, record_id)
 
 
@@ -434,31 +481,35 @@ def list_activities():
 
 
 @app.post("/api/activities")
-def create_activity(payload: ActivityIn):
+def create_activity(payload: ActivityIn, request: Request):
     if not payload.contact_id and not payload.deal_id:
         raise HTTPException(422, "An activity must relate to a contact or deal")
     data = payload.model_dump()
-    data.update(created_at=now(), updated_at=now())
+    data.update(created_at=now(), updated_at=now(), created_by=request.state.actor, updated_by=request.state.actor)
     with engine.begin() as c:
         rid = c.execute(activities.insert().values(**data).returning(activities.c.id)).scalar_one()
     return require_row(activities, rid)
 
 
 @app.put("/api/activities/{record_id}")
-def update_activity(record_id: int, payload: ActivityIn):
+def update_activity(record_id: int, payload: ActivityIn, request: Request):
     require_row(activities, record_id)
     data = payload.model_dump()
-    data["updated_at"] = now()
+    data.update(updated_at=now(), updated_by=request.state.actor)
     with engine.begin() as c:
         c.execute(update(activities).where(activities.c.id == record_id).values(**data))
     return require_row(activities, record_id)
 
 
 @app.patch("/api/activities/{record_id}/done")
-def set_activity_done(record_id: int, done: bool = False):
+def set_activity_done(record_id: int, request: Request, done: bool = False):
     require_row(activities, record_id)
     with engine.begin() as c:
-        c.execute(update(activities).where(activities.c.id == record_id).values(done=done, updated_at=now()))
+        c.execute(
+            update(activities)
+            .where(activities.c.id == record_id)
+            .values(done=done, updated_at=now(), updated_by=request.state.actor)
+        )
     return require_row(activities, record_id)
 
 
@@ -513,7 +564,7 @@ def delete_preview(kind: str, record_id: int):
 
 
 @app.delete("/api/{kind}/{record_id}")
-def delete_record(kind: str, record_id: int):
+def delete_record(kind: str, record_id: int, request: Request):
     tables = {"organizations": organizations, "contacts": contacts, "deals": deals}
     if kind not in tables:
         raise HTTPException(404, "Unknown record type")
@@ -521,11 +572,23 @@ def delete_record(kind: str, record_id: int):
     require_row(table, record_id)
     with engine.begin() as c:
         if kind == "organizations":
-            c.execute(update(deals).where(deals.c.organization_id == record_id).values(organization_id=None))
-            c.execute(update(contacts).where(contacts.c.organization_id == record_id).values(organization_id=None))
+            c.execute(
+                update(deals)
+                .where(deals.c.organization_id == record_id)
+                .values(organization_id=None, updated_at=now(), updated_by=request.state.actor)
+            )
+            c.execute(
+                update(contacts)
+                .where(contacts.c.organization_id == record_id)
+                .values(organization_id=None, updated_at=now(), updated_by=request.state.actor)
+            )
             c.execute(delete(organizations).where(organizations.c.id == record_id))
         elif kind == "contacts":
-            c.execute(update(deals).where(deals.c.main_contact_id == record_id).values(main_contact_id=None))
+            c.execute(
+                update(deals)
+                .where(deals.c.main_contact_id == record_id)
+                .values(main_contact_id=None, updated_at=now(), updated_by=request.state.actor)
+            )
             c.execute(delete(activities).where(activities.c.contact_id == record_id))
             c.execute(delete(contacts).where(contacts.c.id == record_id))
         else:
@@ -643,3 +706,13 @@ def dashboard(period: str = "quarter", follow_up_period: str = "week"):
         "recent_activity": all_recent,
         "followups": followups,
     }
+
+
+frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str):
+        requested = frontend_dist / path
+        return FileResponse(requested if requested.is_file() else frontend_dist / "index.html")

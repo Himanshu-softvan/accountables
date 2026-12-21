@@ -22,7 +22,7 @@
 - JSON API
 - pytest
 
-The backend verifies the Supabase token on every API request and derives the acting user from its verified email claim. Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`. The browser receives only the publishable key.
+The backend verifies the Supabase token on every API request and derives the acting user from its verified email claim. Asymmetric tokens use Supabase's JWKS; legacy HS256 tokens are checked through Supabase Auth's user endpoint. Runtime settings are `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`. The browser receives only the publishable key.
 
 Case-insensitive search behaves the same on SQLite and Postgres: the backend uses `ILIKE` on Postgres and `LOWER`/`LIKE` on SQLite.
 

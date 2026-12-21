@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 from random import Random
 
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.engine import Engine
 
 from .db import activities, contacts, create_database, deals, organizations, stage_changes
@@ -135,6 +135,10 @@ def reset_database(engine: Engine | None = None):
                     created_at=now - timedelta(hours=i),
                     updated_at=now - timedelta(hours=i),
                 )
+            )
+        for table in (organizations, contacts, deals, activities):
+            c.execute(
+                update(table).values(created_by="sample@accountable.local", updated_by="sample@accountable.local")
             )
     return {"organizations": 6, "contacts": 30, "deals": 72, "activities": 20}
 

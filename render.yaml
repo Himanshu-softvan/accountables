@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: npm ci && npm run build --workspace frontend && pip install uv && uv sync --no-dev
+    startCommand: uv run --no-sync --directory backend uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/auth/config
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

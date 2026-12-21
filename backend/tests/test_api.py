@@ -1,7 +1,4 @@
-import os
 from datetime import date
-
-os.environ["ACCOUNTABLE_TEST_DATABASE_URL"] = "sqlite:///test-accountable.db"
 
 from app.main import app, engine
 from app.seed import reset_database
@@ -12,7 +9,7 @@ def setup_function():
     reset_database(engine)
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": "Bearer test-session"})
 
 
 def test_seed_has_expected_counts():
@@ -25,6 +22,7 @@ def test_seed_has_expected_counts():
 
 def test_crud_and_stage_change():
     org = client.post("/api/organizations", json={"name": "Test Org", "industry": "Software"}).json()
+    assert org["created_by"] == "test@example.com"
     contact = client.post(
         "/api/contacts", json={"name": "Test Person", "organization_id": org["id"], "status": "Lead"}
     ).json()
@@ -44,6 +42,7 @@ def test_crud_and_stage_change():
     assert moved["close_date"] == date.today().isoformat()
     updated_contact = client.get(f"/api/contacts/{contact['id']}").json()
     assert updated_contact["status"] == "Customer"
+    assert updated_contact["updated_by"] == "test@example.com"
 
 
 def test_hand_probability_survives_edit_and_resets_on_stage_change():
