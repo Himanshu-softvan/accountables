@@ -26,3 +26,16 @@ def migrate(engine: Engine) -> None:
             connection.execute(MIGRATIONS.insert().values(version=1, name="attribution"))
         else:
             metadata.create_all(engine)
+    enable_row_level_security(engine)
+
+
+def enable_row_level_security(engine: Engine) -> None:
+    if engine.dialect.name != "postgresql":
+        return
+    preparer = engine.dialect.identifier_preparer
+    tables = (MIGRATIONS, *metadata.sorted_tables)
+    with engine.begin() as connection:
+        for table in tables:
+            schema = preparer.quote_schema(table.schema or "public")
+            name = preparer.quote(table.name)
+            connection.execute(text(f"ALTER TABLE {schema}.{name} ENABLE ROW LEVEL SECURITY"))
