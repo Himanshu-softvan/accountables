@@ -39,6 +39,19 @@ test("sign-in and user menu stay usable at phone width in both themes", async ({
   await page.getByLabel("Email").fill("maya@example.com");
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  const navLinks = page.locator(".topbar .nav a");
+  await expect(navLinks).toHaveCount(5);
+  const navFitsViewport = await navLinks.evaluateAll((links) => {
+    const nav = links[0]?.parentElement?.getBoundingClientRect();
+    return Boolean(
+      nav &&
+      links.every((link) => {
+        const rect = link.getBoundingClientRect();
+        return rect.left >= nav.left && rect.right <= nav.right;
+      }),
+    );
+  });
+  expect(navFitsViewport).toBe(true);
   await page
     .getByRole("button", { name: "User menu for maya@example.com" })
     .click();

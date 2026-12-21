@@ -893,13 +893,21 @@ main {
   .nav {
     order: 5;
     grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
     width: 100%;
     margin-top: 2px;
     padding: 3px 0 6px;
-    scrollbar-width: thin;
+    overflow: visible;
   }
   .nav a {
-    padding: 8px 10px;
+    min-width: 0;
+    padding: 8px 2px;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+    flex: initial;
   }
   .hero {
     grid-template-columns: 1fr;
